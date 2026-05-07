@@ -256,14 +256,18 @@ class PublicProfileViewSet(viewsets.ModelViewSet):
             )
 
         profile.phone_verified = True
+        profile.is_active = True
+        profile.is_profile_completed = True
         profile.otp_code = None
         profile.otp_created_at = None
+
         profile.save(
             update_fields=[
                 "phone_verified",
+                "is_active",
+                "is_profile_completed",
                 "otp_code",
                 "otp_created_at",
-                "is_profile_completed",
                 "updated_at",
             ]
         )
@@ -272,7 +276,7 @@ class PublicProfileViewSet(viewsets.ModelViewSet):
 
         return Response(
             {
-                "message": "Phone number verified successfully.",
+                "message": "Phone number verified successfully. Patient profile is now active.",
                 "profile": serializer.data,
             },
             status=status.HTTP_200_OK,
