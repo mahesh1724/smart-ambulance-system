@@ -15,6 +15,8 @@ function Dashboard() {
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
+  const [locationLoading, setLocationLoading] = useState(false);
 
   const isAdminDashboard = role === "admin" || role === "dispatcher";
   const isDriverDashboard = role === "driver";
@@ -47,16 +49,50 @@ function Dashboard() {
     try {
       const response = await api.get("/trips/");
       setDriverTrips(response.data);
+      return response.data;
     } catch (err) {
       setError("Failed to load driver trips.");
+      return [];
     }
+  };
+
+  const getLocationPosition = () => {
+    return new Promise((resolve, reject) => {
+      if (!navigator.geolocation) {
+        reject(new Error("Geolocation is not supported by this browser."));
+        return;
+      }
+
+      navigator.geolocation.getCurrentPosition(
+        (position) => resolve(position),
+        (locationError) => {
+          if (locationError.code === 1) {
+            reject(
+              new Error("Location permission denied. Please allow location access.")
+            );
+          } else if (locationError.code === 2) {
+            reject(new Error("Location unavailable. Check GPS/internet."));
+          } else if (locationError.code === 3) {
+            reject(new Error("Location request timed out. Try again."));
+          } else {
+            reject(new Error("Failed to get current location."));
+          }
+        },
+        {
+          enableHighAccuracy: true,
+          timeout: 15000,
+          maximumAge: 0,
+        }
+      );
+    });
   };
 
   const loadDashboard = async () => {
     setLoading(true);
     setError("");
+    setMessage("");
 
-    await fetchCurrentUser();
+    const freshUser = await fetchCurrentUser();
 
     if (isAdminDashboard) {
       await fetchAdminDashboardReport();
@@ -66,7 +102,49 @@ function Dashboard() {
       await fetchDriverTrips();
     }
 
+    setUser(freshUser);
     setLoading(false);
+  };
+
+  const updateDriverLocation = async () => {
+    setMessage("");
+    setError("");
+
+    if (!isOnDuty) {
+      setError("You must be on duty before updating your location.");
+      return;
+    }
+
+    setLocationLoading(true);
+
+    try {
+      const position = await getLocationPosition();
+
+      const payload = {
+        lat: position.coords.latitude.toFixed(7),
+        lng: position.coords.longitude.toFixed(7),
+      };
+
+      const response = await api.post("/auth/driver-duty/location/", payload);
+
+      const freshUser = await fetchCurrentUser();
+      await fetchDriverTrips();
+
+      setUser(freshUser);
+      localStorage.setItem("user", JSON.stringify(freshUser));
+
+      setMessage(
+        `Location updated successfully. Lat: ${response.data.lat}, Lng: ${response.data.lng}`
+      );
+    } catch (err) {
+      if (err.response?.data?.detail) {
+        setError(err.response.data.detail);
+      } else {
+        setError(err.message || "Failed to update location.");
+      }
+    } finally {
+      setLocationLoading(false);
+    }
   };
 
   useEffect(() => {
@@ -91,8 +169,20 @@ function Dashboard() {
   );
 
   const activeDriverTrips = driverTrips.filter(
-    (trip) => !["closed", "cancelled"].includes(trip.status)
+    (trip) => !["closed", "cancelled", "arrived"].includes(trip.status)
   );
+
+  const hasRunningDriverTrip = driverTrips.some((trip) =>
+    ["created", "en_route_pickup", "en_route_hospital"].includes(trip.status)
+  );
+
+  const effectiveAmbulanceStatus = assignedAmbulance
+    ? hasRunningDriverTrip
+      ? "dispatched"
+      : isOnDuty && assignedAmbulance.status === "offline"
+      ? "available"
+      : assignedAmbulance.status || "-"
+    : "-";
 
   const recentDriverVerifications = report?.recent_driver_verifications || [];
   const onDutyDrivers = report?.on_duty_drivers || [];
@@ -115,6 +205,7 @@ function Dashboard() {
     <Layout>
       <div className="page">
         {error && <div className="error-box">{error}</div>}
+        {message && <div className="success-box">{message}</div>}
 
         {isDriverDashboard && (
           <>
@@ -133,7 +224,9 @@ function Dashboard() {
                   <span
                     className={driverFullyVerified ? "check-ok" : "check-bad"}
                   >
-                    {driverFullyVerified ? "Trip Verified" : "Verification Pending"}
+                    {driverFullyVerified
+                      ? "Trip Verified"
+                      : "Verification Pending"}
                   </span>
                 </div>
               </div>
@@ -145,6 +238,15 @@ function Dashboard() {
                   onClick={loadDashboard}
                 >
                   Refresh
+                </button>
+
+                <button
+                  type="button"
+                  className="live-btn"
+                  onClick={updateDriverLocation}
+                  disabled={!isOnDuty || locationLoading}
+                >
+                  {locationLoading ? "Updating..." : "Update Location"}
                 </button>
 
                 <button
@@ -223,8 +325,10 @@ function Dashboard() {
                     <div className="role-profile-item">
                       <span>Status</span>
                       <b>
-                        <span className={`status-badge ${assignedAmbulance.status}`}>
-                          {assignedAmbulance.status || "-"}
+                        <span
+                          className={`status-badge ${effectiveAmbulanceStatus}`}
+                        >
+                          {effectiveAmbulanceStatus}
                         </span>
                       </b>
                     </div>
@@ -299,16 +403,6 @@ function Dashboard() {
                     <b>{driverProfile?.last_duty_lng || "-"}</b>
                   </div>
                 </div>
-
-                <div className="dashboard-action-row">
-                  <button
-                    type="button"
-                    className="live-btn"
-                    onClick={() => navigate("/my-profile")}
-                  >
-                    Go On / Off Duty
-                  </button>
-                </div>
               </div>
             </div>
 
@@ -352,7 +446,6 @@ function Dashboard() {
                     driverTrips.map((trip) => (
                       <tr key={trip.id}>
                         <td>{trip.ambulance_number || "-"}</td>
-
                         <td>{trip.hospital_name || "-"}</td>
 
                         <td>

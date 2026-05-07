@@ -86,14 +86,33 @@ function MyProfile() {
       } else {
         setHospitals([]);
       }
+
+      return profileData;
     } catch (err) {
       if (err.response?.data?.detail) {
         setError(err.response.data.detail);
       } else {
         setError("Failed to load profile.");
       }
+
+      return null;
     } finally {
       setLoading(false);
+    }
+  };
+
+  const refreshProfileSilently = async () => {
+    try {
+      const profileResponse = await api.get("/auth/me/");
+      const profileData = profileResponse.data;
+
+      setUser(profileData);
+      localStorage.setItem("user", JSON.stringify(profileData));
+
+      return profileData;
+    } catch (err) {
+      console.warn("Failed to refresh profile:", err);
+      return null;
     }
   };
 
@@ -186,14 +205,13 @@ function MyProfile() {
 
     const response = await api.post("/auth/driver-duty/location/", payload);
 
-    setUser(response.data.user);
-    localStorage.setItem("user", JSON.stringify(response.data.user));
-
     setLastDutyLocation({
       lat: response.data.lat,
       lng: response.data.lng,
       recorded_at: response.data.recorded_at,
     });
+
+    await refreshProfileSilently();
 
     return response.data;
   };
@@ -231,9 +249,6 @@ function MyProfile() {
 
       const response = await api.post("/auth/driver-duty/start/", payload);
 
-      setUser(response.data.user);
-      localStorage.setItem("user", JSON.stringify(response.data.user));
-
       setDutyTracking(true);
 
       setLastDutyLocation({
@@ -241,6 +256,8 @@ function MyProfile() {
         lng: payload.lng,
         recorded_at: new Date().toISOString(),
       });
+
+      await refreshProfileSilently();
 
       setMessage(
         response.data.message ||
@@ -273,8 +290,8 @@ function MyProfile() {
       }
 
       setDutyTracking(false);
-      setUser(response.data.user);
-      localStorage.setItem("user", JSON.stringify(response.data.user));
+
+      await refreshProfileSilently();
 
       setMessage(
         response.data.message ||
@@ -642,6 +659,12 @@ function MyProfile() {
 
   const isOnDuty = Boolean(driverProfile?.is_on_duty || dutyTracking);
   const isPoliceOnDuty = Boolean(policeProfile?.police_is_on_duty);
+
+  const effectiveAmbulanceStatus = ambulance
+    ? isOnDuty && ambulance.status === "offline"
+      ? "available"
+      : ambulance.status || "-"
+    : "-";
 
   return (
     <Layout>
@@ -1319,8 +1342,8 @@ function MyProfile() {
                   <div className="role-profile-item">
                     <span>Status</span>
                     <b>
-                      <span className={`status-badge ${ambulance.status}`}>
-                        {ambulance.status || "-"}
+                      <span className={`status-badge ${effectiveAmbulanceStatus}`}>
+                        {effectiveAmbulanceStatus}
                       </span>
                     </b>
                   </div>
