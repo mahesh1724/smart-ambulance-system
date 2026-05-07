@@ -1,0 +1,4616 @@
+/* =========================================================
+   SMART AMBULANCE SYSTEM - GOVERNMENT APPROVAL UI
+   Replace the FULL src/index.css with this file.
+   No duplicate patch blocks. No backend/React logic changes.
+========================================================= */
+
+:root {
+  --bg-1: #020617;
+  --bg-2: #071b3a;
+  --bg-3: #0f766e;
+  --surface: rgba(255, 255, 255, 0.94);
+  --surface-strong: #ffffff;
+  --surface-soft: #f8fafc;
+  --text: #0f172a;
+  --muted: #64748b;
+  --border: #e2e8f0;
+  --blue: #2563eb;
+  --blue-dark: #1d4ed8;
+  --green: #16a34a;
+  --red: #dc2626;
+  --orange: #f59e0b;
+  --purple: #7c3aed;
+  --cyan: #0891b2;
+  --radius: 22px;
+  --shadow-sm: 0 8px 20px rgba(15, 23, 42, 0.08);
+  --shadow-md: 0 16px 40px rgba(15, 23, 42, 0.12);
+  --shadow-lg: 0 28px 70px rgba(2, 6, 23, 0.25);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  min-height: 100%;
+  margin: 0;
+}
+
+body {
+  overflow-x: hidden;
+  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+  color: var(--text);
+  background:
+    radial-gradient(circle at 10% 12%, rgba(37, 99, 235, 0.32), transparent 28%),
+    radial-gradient(circle at 92% 9%, rgba(34, 197, 94, 0.22), transparent 27%),
+    radial-gradient(circle at 75% 88%, rgba(124, 58, 237, 0.22), transparent 30%),
+    linear-gradient(135deg, var(--bg-1) 0%, var(--bg-2) 48%, #0f172a 100%);
+  background-size: 180% 180%;
+  background-attachment: fixed;
+  animation: smartBgMove 18s ease infinite;
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(255,255,255,0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,0.045) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: linear-gradient(to bottom, rgba(0,0,0,0.75), transparent 88%);
+}
+
+body::after {
+  content: "";
+  position: fixed;
+  inset: auto -120px -160px auto;
+  width: 420px;
+  height: 420px;
+  z-index: -1;
+  pointer-events: none;
+  background: rgba(20, 184, 166, 0.16);
+  filter: blur(45px);
+  border-radius: 999px;
+}
+
+@keyframes smartBgMove {
+  0% { background-position: 0% 45%; }
+  50% { background-position: 100% 55%; }
+  100% { background-position: 0% 45%; }
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+
+button {
+  border: none;
+  cursor: pointer;
+  transition: transform 0.22s ease, box-shadow 0.22s ease, opacity 0.22s ease;
+}
+
+button:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+button:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+button:disabled {
+  opacity: 0.62;
+  cursor: not-allowed;
+  transform: none !important;
+}
+
+a {
+  color: inherit;
+}
+
+/* =========================================================
+   LOGIN
+========================================================= */
+
+.login-page {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 26px;
+  background:
+    radial-gradient(circle at 15% 20%, rgba(37, 99, 235, 0.32), transparent 30%),
+    radial-gradient(circle at 85% 12%, rgba(34, 197, 94, 0.2), transparent 28%),
+    linear-gradient(135deg, #020617, #071b3a 54%, #0f172a);
+}
+
+.login-card,
+.forgot-password-card {
+  width: min(440px, 100%);
+  padding: 34px;
+  border-radius: 30px;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.42);
+  box-shadow: var(--shadow-lg);
+  backdrop-filter: blur(18px);
+  animation: pageFadeIn 0.45s ease;
+}
+
+.login-card h1 {
+  margin: 0;
+  color: var(--text);
+  text-align: center;
+  font-size: 30px;
+  font-weight: 950;
+  letter-spacing: -0.04em;
+}
+
+.login-card p,
+.forgot-password-header p,
+.login-helper-box p,
+.login-info-box p {
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+.login-card label,
+.forgot-password-card label {
+  display: block;
+  margin: 15px 0 8px;
+  color: #334155;
+  font-size: 12px;
+  font-weight: 950;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+}
+
+.login-card input,
+.login-card select,
+.forgot-password-card input {
+  width: 100%;
+  min-height: 48px;
+  padding: 13px 15px;
+  border-radius: 15px;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: var(--text);
+  outline: none;
+  font-size: 15px;
+  transition: 0.22s ease;
+}
+
+.login-card input:focus,
+.login-card select:focus,
+.forgot-password-card input:focus {
+  background: white;
+  border-color: var(--blue);
+  box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.13);
+}
+
+.login-card button,
+.forgot-password-card button {
+  width: 100%;
+  min-height: 48px;
+  margin-top: 18px;
+  border-radius: 15px;
+  background: linear-gradient(135deg, var(--blue), var(--blue-dark));
+  color: white;
+  font-size: 15px;
+  font-weight: 950;
+  box-shadow: 0 14px 26px rgba(37, 99, 235, 0.26);
+}
+
+.forgot-password-link-box {
+  margin-top: 12px;
+  text-align: right;
+}
+
+.forgot-password-link {
+  width: auto !important;
+  min-height: auto !important;
+  margin: 0 !important;
+  padding: 6px 0 !important;
+  background: transparent !important;
+  color: var(--blue) !important;
+  box-shadow: none !important;
+  font-weight: 900;
+}
+
+.login-helper-box,
+.login-info-box,
+.forgot-password-header,
+.forgot-password-footer {
+  margin-top: 18px;
+  padding: 15px;
+  border-radius: 18px;
+  background: #f8fafc;
+  border: 1px solid var(--border);
+  text-align: center;
+}
+
+/* =========================================================
+   LAYOUT / NAVBAR / SIDEBAR
+========================================================= */
+
+.navbar {
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+  min-height: 76px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 14px 26px;
+  background: rgba(2, 6, 23, 0.84);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 12px 38px rgba(2, 6, 23, 0.25);
+  backdrop-filter: blur(20px);
+  color: white;
+}
+
+.navbar h2 {
+  margin: 0;
+  color: white;
+  font-size: 22px;
+  font-weight: 950;
+  letter-spacing: -0.035em;
+}
+
+.navbar p {
+  margin: 3px 0 0;
+  color: #cbd5e1;
+  font-size: 13px;
+}
+
+.navbar-right {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.navbar-right span {
+  color: #e2e8f0;
+  font-size: 14px;
+  font-weight: 750;
+}
+
+.navbar-right button,
+.navbar button {
+  padding: 10px 15px;
+  border-radius: 13px;
+  background: linear-gradient(135deg, #ef4444, #dc2626) !important;
+  color: white;
+  font-weight: 950;
+}
+
+.app-body {
+  display: flex;
+  min-height: calc(100vh - 76px);
+}
+
+.sidebar {
+  width: 265px;
+  flex: 0 0 265px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px 16px;
+  background: rgba(2, 6, 23, 0.72);
+  border-right: 1px solid rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(18px);
+  color: white;
+}
+
+.sidebar h3 {
+  margin: 0 0 12px;
+  color: white;
+  font-size: 16px;
+  font-weight: 950;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.sidebar-main-menu,
+.sidebar-bottom-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.sidebar-bottom-menu {
+  margin-top: auto;
+  padding-top: 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.13);
+}
+
+.sidebar a,
+.sidebar-dropdown-btn {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 42px;
+  padding: 11px 13px;
+  border-radius: 14px;
+  color: #dbeafe;
+  background: rgba(255, 255, 255, 0.06);
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 850;
+  border: 1px solid transparent;
+  transition: 0.22s ease;
+}
+
+.sidebar a:hover,
+.sidebar-dropdown-btn:hover {
+  background: rgba(255, 255, 255, 0.13);
+  border-color: rgba(255, 255, 255, 0.15);
+  transform: translateX(3px);
+}
+
+.sidebar a.active {
+  background: linear-gradient(135deg, rgba(37, 99, 235, 0.95), rgba(29, 78, 216, 0.92));
+  color: white;
+  box-shadow: 0 10px 24px rgba(37, 99, 235, 0.24);
+}
+
+.sidebar-dropdown {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sidebar-dropdown-btn {
+  width: 100%;
+  cursor: pointer;
+  text-align: left;
+}
+
+.sidebar-submenu {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding-left: 14px;
+}
+
+.sidebar-contact-link {
+  background: rgba(37, 99, 235, 0.18) !important;
+}
+
+.sidebar-message-link {
+  background: rgba(220, 38, 38, 0.18) !important;
+}
+
+.main-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.page {
+  width: 100%;
+  padding: 28px;
+  animation: pageFadeIn 0.4s ease;
+}
+
+@keyframes pageFadeIn {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.page h1 {
+  margin: 0 0 8px;
+  color: white;
+  font-size: 34px;
+  font-weight: 950;
+  letter-spacing: -0.045em;
+}
+
+.page > p {
+  margin: 0 0 20px;
+  color: #cbd5e1;
+  line-height: 1.65;
+  font-weight: 650;
+}
+
+/* =========================================================
+   SHARED CARDS / FORMS / TABLES
+========================================================= */
+
+.form-card,
+.table-card,
+.profile-card,
+.dashboard-card,
+.info-card,
+.report-card,
+.hospital-stat-card,
+.police-stat-card,
+.map-summary-card,
+.route-info-card,
+.public-profile-status-card,
+.booking-summary-card,
+.public-hospital-summary-card,
+.driver-booking-card,
+.admin-message-card,
+.sent-message-card,
+.police-alert-card {
+  background: var(--surface);
+  border: 1px solid rgba(226, 232, 240, 0.88);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-md);
+  backdrop-filter: blur(16px);
+}
+
+.form-card,
+.table-card,
+.profile-card {
+  padding: 24px;
+  margin-top: 22px;
+}
+
+.form-card h2,
+.table-card h2,
+.profile-card h2 {
+  margin: 0 0 10px;
+  color: var(--text);
+  font-size: 24px;
+  font-weight: 950;
+  letter-spacing: -0.035em;
+}
+
+.form-card p,
+.table-card p {
+  color: var(--muted);
+  line-height: 1.6;
+  font-weight: 650;
+}
+
+.data-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.full-width {
+  grid-column: 1 / -1;
+}
+
+.data-form label,
+.bulk-upload-grid label,
+.public-booking-control-card label,
+.change-password-form label {
+  display: block;
+  margin-bottom: 8px;
+  color: #334155;
+  font-size: 12px;
+  font-weight: 950;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+}
+
+input,
+select,
+textarea,
+.data-form input,
+.data-form select,
+.data-form textarea,
+.table-card select {
+  width: 100%;
+  min-height: 46px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: var(--text);
+  outline: none;
+  font-size: 14px;
+  transition: 0.22s ease;
+}
+
+textarea,
+.data-form textarea {
+  min-height: 102px;
+  resize: vertical;
+}
+
+input:focus,
+select:focus,
+textarea:focus,
+.data-form input:focus,
+.data-form select:focus,
+.data-form textarea:focus,
+.table-card select:focus {
+  background: white;
+  border-color: var(--blue);
+  box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.12);
+}
+
+input[type="file"] {
+  padding: 10px;
+  border-style: dashed;
+}
+
+.checkbox-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 12px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: #f8fafc;
+}
+
+.checkbox-row input {
+  width: auto !important;
+  min-height: auto !important;
+}
+
+.checkbox-row label,
+.checkbox-row span {
+  margin: 0;
+  color: #334155;
+  font-weight: 800;
+}
+
+.form-actions,
+.action-buttons,
+.telemetry-actions,
+.dashboard-action-row,
+.police-alert-actions,
+.driver-booking-actions,
+.contact-admin-actions,
+.admin-message-actions,
+.change-password-actions,
+.patients-tab-actions,
+.hospital-bulk-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+button,
+.data-form button,
+.form-card button,
+.table-card button,
+.edit-btn,
+.secondary-btn,
+.live-btn,
+.danger-btn,
+.export-btn {
+  min-height: 42px;
+  padding: 10px 15px;
+  border-radius: 13px !important;
+  font-size: 14px;
+  font-weight: 950;
+  box-shadow: var(--shadow-sm);
+}
+
+.data-form button[type="submit"],
+button[type="submit"] {
+  background: linear-gradient(135deg, var(--blue), var(--blue-dark));
+  color: white;
+}
+
+.edit-btn {
+  background: linear-gradient(135deg, var(--blue), var(--blue-dark)) !important;
+  color: white !important;
+}
+
+.secondary-btn {
+  background: linear-gradient(135deg, #64748b, #475569) !important;
+  color: white !important;
+}
+
+.live-btn {
+  background: linear-gradient(135deg, #22c55e, var(--green)) !important;
+  color: white !important;
+}
+
+.danger-btn {
+  background: linear-gradient(135deg, #ef4444, var(--red)) !important;
+  color: white !important;
+}
+
+.export-btn {
+  background: linear-gradient(135deg, var(--purple), #6d28d9) !important;
+  color: white !important;
+}
+
+.big-btn {
+  min-height: 52px !important;
+  padding: 13px 20px !important;
+  font-size: 16px !important;
+}
+
+.small-action-btn {
+  min-height: 36px !important;
+  padding: 7px 11px !important;
+  font-size: 13px !important;
+}
+
+.table-card {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  min-width: 760px;
+  border-collapse: separate;
+  border-spacing: 0;
+  margin-top: 15px;
+  overflow: hidden;
+  border-radius: 16px;
+  background: white;
+}
+
+thead {
+  background: linear-gradient(135deg, #061529, #0f2d56);
+}
+
+th {
+  padding: 14px 16px;
+  color: white;
+  text-align: left;
+  font-size: 12px;
+  font-weight: 950;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+td {
+  padding: 14px 16px;
+  border-bottom: 1px solid #e2e8f0;
+  color: #334155;
+  font-size: 14px;
+  vertical-align: top;
+}
+
+tbody tr:hover {
+  background: #f8fafc;
+}
+
+.empty-cell {
+  padding: 30px !important;
+  text-align: center;
+  color: var(--muted) !important;
+  background: #f8fafc;
+}
+
+.table-header,
+.dashboard-table-header,
+.bulk-upload-header,
+.sent-messages-header,
+.admin-message-card-header,
+.public-booking-map-header,
+.public-hospitals-map-header,
+.change-password-header,
+.duty-mode-header,
+.missing-profile-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+
+/* =========================================================
+   BADGES / ALERT BOXES
+========================================================= */
+
+.status-badge,
+.route-signal-count,
+.status-locked-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 11px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 950;
+  text-transform: capitalize;
+  letter-spacing: 0.025em;
+  white-space: nowrap;
+}
+
+.status-badge.pending,
+.status-badge.created,
+.status-badge.upcoming,
+.status-badge.normal,
+.status-badge.info,
+.route-signal-count {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.status-badge.available,
+.status-badge.active,
+.status-badge.cleared,
+.status-badge.crossed,
+.status-badge.completed,
+.status-badge.closed,
+.status-badge.verified,
+.status-badge.approved,
+.status-badge.resolved {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.status-badge.acknowledged,
+.status-badge.assigned,
+.status-badge.en_route_pickup,
+.status-badge.en_route_hospital,
+.status-badge.dispatched,
+.status-badge.serious,
+.status-badge.high,
+.status-badge.maintenance,
+.status-badge.full,
+.status-badge.submitted,
+.status-badge.read {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.status-badge.critical,
+.status-badge.failed,
+.status-badge.cancelled,
+.status-badge.offline,
+.status-badge.inactive,
+.status-badge.rejected,
+.status-badge.new {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.status-badge.admin,
+.status-badge.hospital,
+.status-badge.arrived {
+  background: #ede9fe;
+  color: #6d28d9;
+}
+
+.status-badge.driver,
+.status-badge.dispatcher,
+.status-badge.police,
+.status-badge.public {
+  background: #e0f2fe;
+  color: #0369a1;
+}
+
+.check-ok {
+  display: inline-flex;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: #dcfce7;
+  color: #166534 !important;
+  font-weight: 950;
+}
+
+.check-bad {
+  display: inline-flex;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: #fee2e2;
+  color: #991b1b !important;
+  font-weight: 950;
+}
+
+.success-box,
+.error-box,
+.info-box,
+.location-preview,
+.excel-help-box,
+.upload-result-box,
+.bulk-result-box,
+.section-title,
+.empty-profile-box,
+.driver-booking-route-note {
+  border-radius: 16px;
+  padding: 14px 16px;
+  box-shadow: var(--shadow-sm);
+  font-weight: 800;
+  line-height: 1.55;
+}
+
+.success-box {
+  margin: 15px 0;
+  background: linear-gradient(135deg, #dcfce7, #ecfdf5);
+  color: #14532d;
+  border: 1px solid #86efac;
+}
+
+.error-box {
+  margin: 15px 0;
+  background: linear-gradient(135deg, #fee2e2, #fff1f2);
+  color: #7f1d1d;
+  border: 1px solid #fecaca;
+}
+
+.info-box,
+.location-preview,
+.section-title,
+.excel-help-box,
+.driver-booking-route-note {
+  margin: 15px 0;
+  background: linear-gradient(135deg, #eff6ff, #f8fafc);
+  color: #1e40af;
+  border: 1px solid #bfdbfe;
+}
+
+.empty-profile-box {
+  background: #f8fafc;
+  color: var(--muted);
+  border: 1px dashed #cbd5e1;
+  text-align: center;
+}
+
+/* =========================================================
+   DASHBOARD / KPI GRIDS
+========================================================= */
+
+.dashboard-hero,
+.driver-dashboard-hero,
+.profile-hero,
+.patient-profile-hero,
+.public-profile-create-hero,
+.public-hospitals-hero,
+.public-booking-hero,
+.driver-bookings-hero,
+.contact-admin-hero,
+.admin-messages-hero {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 24px;
+  margin-bottom: 24px;
+  padding: 34px 38px;
+  border-radius: 30px;
+  color: white;
+  background:
+    radial-gradient(circle at top right, rgba(96, 165, 250, 0.38), transparent 36%),
+    linear-gradient(135deg, #020617, #1e3a8a 58%, #2563eb);
+  box-shadow: var(--shadow-lg);
+}
+
+.driver-dashboard-hero,
+.driver-bookings-hero {
+  background:
+    radial-gradient(circle at top right, rgba(34, 197, 94, 0.30), transparent 36%),
+    linear-gradient(135deg, #020617, #064e3b 55%, #16a34a);
+}
+
+.profile-hero-driver {
+  background: linear-gradient(135deg, #052e2b, #16a34a);
+}
+
+.profile-hero-hospital {
+  background: linear-gradient(135deg, #312e81, #7c3aed);
+}
+
+.profile-hero-police,
+.police-dashboard-hero {
+  background: linear-gradient(135deg, #0f172a, #92400e);
+}
+
+.profile-hero-dispatcher {
+  background: linear-gradient(135deg, #083344, #0891b2);
+}
+
+.dashboard-hero::after,
+.driver-dashboard-hero::after,
+.patient-profile-hero::after,
+.public-profile-create-hero::after,
+.public-hospitals-hero::after,
+.public-booking-hero::after,
+.driver-bookings-hero::after,
+.contact-admin-hero::after,
+.admin-messages-hero::after {
+  content: "🚑";
+  position: absolute;
+  right: 34px;
+  bottom: 14px;
+  font-size: 96px;
+  opacity: 0.12;
+  pointer-events: none;
+}
+
+.public-hospitals-hero::after {
+  content: "🏥";
+}
+
+.contact-admin-hero::after,
+.admin-messages-hero::after {
+  content: "✉️";
+}
+
+.dashboard-hero h1,
+.driver-dashboard-hero h1,
+.patient-profile-hero h1,
+.public-profile-create-hero h1,
+.public-hospitals-hero h1,
+.public-booking-hero h1,
+.driver-bookings-hero h1,
+.contact-admin-hero h1,
+.admin-messages-hero h1 {
+  margin: 0 0 10px;
+  color: white;
+  font-size: 36px;
+  font-weight: 950;
+  letter-spacing: -0.045em;
+}
+
+.dashboard-hero p,
+.driver-dashboard-hero p,
+.patient-profile-hero p,
+.public-profile-create-hero p,
+.public-hospitals-hero p,
+.public-booking-hero p,
+.driver-bookings-hero p,
+.contact-admin-hero p,
+.admin-messages-hero p {
+  margin: 0;
+  max-width: 780px;
+  color: #dbeafe;
+  line-height: 1.75;
+  font-weight: 700;
+}
+
+.patient-profile-kicker,
+.booking-kicker,
+.public-profile-kicker {
+  display: inline-flex;
+  margin-bottom: 10px;
+  padding: 8px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  color: #dbeafe;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  font-size: 12px;
+  font-weight: 950;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.dashboard-grid,
+.advanced-dashboard-grid,
+.card-grid,
+.report-grid,
+.hospital-stats-grid,
+.police-stats-grid,
+.map-summary-grid,
+.route-info-grid,
+.booking-summary-grid,
+.public-hospital-summary-grid,
+.public-profile-status-grid,
+.admin-message-summary-grid,
+.verification-review-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+  margin: 22px 0;
+}
+
+.advanced-dashboard-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.dashboard-card,
+.hospital-stat-card,
+.police-stat-card,
+.map-summary-card,
+.route-info-card,
+.booking-summary-card,
+.public-hospital-summary-card,
+.public-profile-status-card,
+.verification-review-stat,
+.admin-message-summary-grid > div {
+  position: relative;
+  overflow: hidden;
+  min-height: 118px;
+  padding: 22px;
+  border-left: 6px solid var(--blue);
+}
+
+.dashboard-card::after,
+.hospital-stat-card::after,
+.police-stat-card::after,
+.map-summary-card::after,
+.route-info-card::after,
+.booking-summary-card::after,
+.public-hospital-summary-card::after {
+  content: "";
+  position: absolute;
+  top: -42px;
+  right: -42px;
+  width: 110px;
+  height: 110px;
+  border-radius: 999px;
+  background: rgba(37, 99, 235, 0.08);
+}
+
+.dashboard-card h3,
+.hospital-stat-card h3,
+.police-stat-card h3,
+.map-summary-card h3,
+.route-info-card h3,
+.booking-summary-card span,
+.public-hospital-summary-card span,
+.public-profile-status-card span,
+.admin-message-summary-grid span,
+.verification-review-stat span {
+  display: block;
+  margin: 0 0 10px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 950;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+}
+
+.dashboard-card p,
+.hospital-stat-card p,
+.police-stat-card p,
+.map-summary-card p,
+.route-info-card p,
+.booking-summary-card b,
+.public-hospital-summary-card b,
+.public-profile-status-card b,
+.admin-message-summary-grid b,
+.verification-review-stat b {
+  margin: 0;
+  color: var(--text);
+  font-size: 30px;
+  font-weight: 950;
+  letter-spacing: -0.04em;
+}
+
+.available-card,
+.success,
+.verified-card,
+.on-duty-card {
+  border-left-color: var(--green);
+}
+
+.trip-card,
+.alert-card,
+.critical-card,
+.rejected-card,
+.urgent {
+  border-left-color: var(--red);
+}
+
+.warning,
+.pending-card,
+.off-duty-card {
+  border-left-color: var(--orange);
+}
+
+.hospital-card {
+  border-left-color: var(--purple);
+}
+
+.signal-card {
+  border-left-color: var(--cyan);
+}
+
+.dashboard-two-column,
+.profile-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px;
+  margin-top: 22px;
+}
+
+/* =========================================================
+   PROFILE / VERIFICATION
+========================================================= */
+
+.profile-hero {
+  align-items: center;
+}
+
+.profile-avatar,
+.profile-photo-avatar {
+  position: relative;
+  z-index: 1;
+  width: 88px;
+  height: 88px;
+  flex: 0 0 88px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 50%;
+  background: white;
+  color: var(--blue-dark);
+  font-size: 36px;
+  font-weight: 950;
+  box-shadow: 0 15px 32px rgba(0, 0, 0, 0.22);
+}
+
+.profile-photo-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.profile-hero-details {
+  position: relative;
+  z-index: 1;
+}
+
+.profile-hero-details h2 {
+  margin: 0;
+  color: white;
+  font-size: 30px;
+  font-weight: 950;
+  letter-spacing: -0.04em;
+}
+
+.profile-hero-details p {
+  color: #e2e8f0;
+}
+
+.profile-status-group {
+  position: relative;
+  z-index: 1;
+  margin-left: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: flex-end;
+}
+
+.profile-status-pill,
+.profile-verify-pill {
+  padding: 9px 13px;
+  border-radius: 999px;
+  color: white;
+  background: rgba(255, 255, 255, 0.15);
+  border: 1px solid rgba(255,255,255,0.24);
+  font-size: 13px;
+  font-weight: 950;
+}
+
+.profile-verify-pill.verified {
+  background: rgba(22, 163, 74, 0.25);
+  color: #bbf7d0;
+}
+
+.profile-verify-pill.pending {
+  background: rgba(245, 158, 11, 0.25);
+  color: #fef3c7;
+}
+
+.profile-detail-row,
+.verification-check-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 13px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.profile-detail-row:last-child,
+.verification-check-row:last-child {
+  border-bottom: none;
+}
+
+.profile-detail-row span,
+.verification-check-row span {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 950;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+}
+
+.profile-detail-row b,
+.verification-check-row b {
+  color: var(--text);
+  text-align: right;
+}
+
+.full-profile-row {
+  flex-direction: column;
+}
+
+.full-profile-row b {
+  text-align: left;
+}
+
+.role-profile-grid,
+.duty-status-grid,
+.driver-review-details,
+.public-profile-details-grid,
+.contact-admin-user-grid,
+.admin-message-details-grid,
+.sent-message-meta {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 18px;
+}
+
+.role-profile-item,
+.duty-status-item,
+.driver-review-details > div,
+.driver-review-address,
+.public-profile-details-grid > div,
+.contact-admin-user-grid > div,
+.admin-message-details-grid > div,
+.sent-message-meta span {
+  padding: 15px;
+  border-radius: 18px;
+  background: #f8fafc;
+  border: 1px solid var(--border);
+}
+
+.role-profile-item span,
+.duty-status-item span,
+.driver-review-details span,
+.driver-review-address span,
+.public-profile-details-grid span,
+.contact-admin-user-grid span,
+.admin-message-details-grid span {
+  display: block;
+  margin-bottom: 7px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 950;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+}
+
+.role-profile-item b,
+.duty-status-item b,
+.driver-review-details b,
+.driver-review-address b,
+.public-profile-details-grid b,
+.contact-admin-user-grid b,
+.admin-message-details-grid b {
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 900;
+  word-break: break-word;
+}
+
+.profile-upload-form {
+  display: grid;
+  gap: 12px;
+  margin-top: 16px;
+  padding: 16px;
+  border-radius: 18px;
+  background: #f8fafc;
+  border: 1px solid var(--border);
+}
+
+.profile-locked-box,
+.verification-final-box,
+.duty-live-note {
+  margin-top: 16px;
+  padding: 15px;
+  border-radius: 16px;
+  font-weight: 950;
+  text-align: center;
+}
+
+.profile-locked-box.success,
+.verification-final-box.success,
+.duty-live-note {
+  background: #dcfce7;
+  color: #166534;
+  border: 1px solid #86efac;
+}
+
+.verification-final-box.danger {
+  background: #fee2e2;
+  color: #991b1b;
+  border: 1px solid #fecaca;
+}
+
+.verification-video-preview,
+.driver-review-video {
+  margin-top: 16px;
+  overflow: hidden;
+  border-radius: 18px;
+  background: #020617;
+  border: 1px solid #1e293b;
+}
+
+.verification-video-preview video,
+.driver-review-video video {
+  width: 100%;
+  max-height: 330px;
+  display: block;
+}
+
+.duty-mode-card,
+.verification-summary-card,
+.change-password-card {
+  border-left: 7px solid var(--green);
+}
+
+.change-password-form {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 18px;
+}
+
+.change-password-note {
+  grid-column: 1 / -1;
+  padding: 14px;
+  border-radius: 16px;
+  background: #eff6ff;
+  color: #1e40af;
+  border: 1px solid #bfdbfe;
+  font-weight: 850;
+}
+
+.change-password-actions {
+  grid-column: 1 / -1;
+}
+
+/* =========================================================
+   MAPS / LEAFLET
+========================================================= */
+
+.map-card,
+.public-booking-map-card,
+.public-hospitals-map-card {
+  overflow: hidden;
+}
+
+.main-map,
+.public-map,
+.patient-live-map,
+.admin-message-map,
+.public-booking-map,
+.public-hospitals-leaflet-map,
+.hospital-picker-map,
+.driver-booking-map {
+  width: 100% !important;
+  height: 100% !important;
+  z-index: 1;
+}
+
+.main-map {
+  min-height: 580px !important;
+}
+
+.public-map-wrapper,
+.map-card,
+.public-booking-map-wrapper,
+.public-hospitals-map-wrapper,
+.hospital-map-wrapper,
+.driver-booking-map-wrapper,
+.patient-live-map-box,
+.admin-message-map-wrapper {
+  width: 100%;
+  overflow: hidden;
+  border-radius: 22px;
+  border: 1px solid #cbd5e1;
+  background: #e2e8f0;
+  box-shadow: var(--shadow-sm);
+}
+
+.public-map-wrapper,
+.public-booking-map-wrapper {
+  height: 620px;
+}
+
+.public-hospitals-map-wrapper,
+.hospital-map-wrapper {
+  height: 520px;
+}
+
+.driver-booking-map-wrapper {
+  height: 380px;
+  margin-top: 20px;
+}
+
+.patient-live-map-box {
+  width: 360px;
+  max-width: 100%;
+  height: 260px;
+}
+
+.admin-message-map-wrapper {
+  height: 320px;
+  margin-top: 18px;
+}
+
+.leaflet-container {
+  font-family: inherit;
+}
+
+.leaflet-popup-content-wrapper {
+  border-radius: 16px !important;
+  box-shadow: var(--shadow-md) !important;
+}
+
+.map-legend,
+.map-control-panel {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 16px 0;
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+}
+
+.map-legend span,
+.map-control-panel span {
+  color: #334155;
+  font-weight: 850;
+}
+
+/* =========================================================
+   PUBLIC PROFILE / PUBLIC HOSPITALS / BOOKING
+========================================================= */
+
+.public-profile-create-page,
+.public-profile-view-page,
+.public-hospitals-page,
+.public-booking-page,
+.driver-bookings-page,
+.admin-messages-page,
+.contact-admin-page {
+  max-width: 1280px;
+  margin: 0 auto;
+}
+
+.patient-profile-id-card,
+.booking-selected-pill,
+.public-selected-hospital-pill,
+.public-booking-patient-card {
+  position: relative;
+  z-index: 1;
+  min-width: 210px;
+  padding: 16px;
+  border-radius: 20px;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+}
+
+.patient-profile-id-card {
+  background: rgba(255,255,255,0.15);
+  border-color: rgba(255,255,255,0.28);
+  color: white;
+  text-align: center;
+}
+
+.patient-profile-id-card span,
+.booking-selected-pill span,
+.public-selected-hospital-pill span,
+.public-booking-patient-card span {
+  display: block;
+  margin-bottom: 7px;
+  color: #1d4ed8;
+  font-size: 12px;
+  font-weight: 950;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+}
+
+.patient-profile-id-card span {
+  color: #dbeafe;
+}
+
+.patient-profile-id-card b {
+  color: white;
+  font-size: 26px;
+  letter-spacing: 0.08em;
+}
+
+.public-patient-create-card .data-form {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.public-profile-status-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.public-profile-main-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 155px;
+  align-items: center;
+  gap: 26px;
+}
+
+.public-profile-photo-preview,
+.public-profile-photo-placeholder {
+  justify-self: end;
+  width: 150px;
+  height: 150px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 32px;
+  background: #f8fafc;
+  border: 4px solid #e2e8f0;
+  color: var(--muted);
+  font-size: 42px;
+  font-weight: 950;
+  box-shadow: var(--shadow-sm);
+}
+
+.public-profile-photo-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.missing-profile-card {
+  border-left: 7px solid var(--orange);
+}
+
+.missing-fields-list {
+  display: flex;
+  gap: 9px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
+
+.missing-fields-list span {
+  padding: 8px 12px;
+  border-radius: 999px;
+  background: #fff7ed;
+  color: #9a3412;
+  border: 1px solid #fed7aa;
+  font-size: 13px;
+  font-weight: 950;
+}
+
+.otp-verification-card {
+  border-left: 7px solid var(--blue);
+}
+
+.public-profile-summary-card,
+.public-booking-result-card {
+  border-left: 7px solid var(--green);
+}
+
+.public-hospital-filter-grid,
+.public-booking-control-card {
+  display: grid;
+  gap: 16px;
+  align-items: end;
+  margin-top: 18px;
+}
+
+.public-hospital-filter-grid {
+  grid-template-columns: 2fr auto auto auto;
+}
+
+.public-booking-control-card {
+  grid-template-columns: 260px 1.4fr 1.4fr auto;
+  padding: 22px;
+}
+
+.public-booking-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.public-booking-result-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 16px;
+}
+
+.public-booking-result-grid > div {
+  padding: 15px;
+  border-radius: 18px;
+  background: white;
+  border: 1px solid #bbf7d0;
+}
+
+.public-booking-result-grid span {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 950;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  margin-bottom: 7px;
+}
+
+.public-booking-result-grid b {
+  color: var(--text);
+}
+
+/* =========================================================
+   DRIVER BOOKINGS / POLICE ALERTS
+========================================================= */
+
+.driver-booking-grid,
+.driver-verification-grid,
+.police-alert-grid,
+.admin-message-list,
+.sent-message-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px;
+  margin-top: 22px;
+}
+
+.admin-message-list,
+.sent-message-list {
+  grid-template-columns: 1fr;
+}
+
+.driver-booking-card {
+  padding: 26px;
+  border-left: 7px solid var(--blue);
+}
+
+.driver-booking-header,
+.police-alert-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 18px;
+  padding-bottom: 18px;
+  margin-bottom: 18px;
+  border-bottom: 1px solid var(--border);
+}
+
+.driver-booking-header h2,
+.police-alert-header h3 {
+  margin: 10px 0 8px;
+  color: var(--text);
+  font-size: 26px;
+  font-weight: 950;
+  letter-spacing: -0.04em;
+}
+
+.driver-booking-header p {
+  color: var(--muted);
+  font-weight: 800;
+}
+
+.driver-booking-distance,
+.eta-box {
+  min-width: 120px;
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: linear-gradient(135deg, #eff6ff, #ffffff);
+  border: 1px solid #bfdbfe;
+  text-align: center;
+}
+
+.driver-booking-distance span,
+.eta-box small {
+  display: block;
+  margin-bottom: 6px;
+  color: #1d4ed8;
+  font-size: 11px;
+  font-weight: 950;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.driver-booking-distance b,
+.eta-box span {
+  color: var(--text);
+  font-size: 20px;
+  font-weight: 950;
+}
+
+.driver-booking-details-grid,
+.police-alert-details {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.police-alert-details {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.driver-booking-details-grid > div,
+.police-alert-details > div {
+  min-height: 86px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 15px;
+  border-radius: 18px;
+  background: #f8fafc;
+  border: 1px solid var(--border);
+}
+
+.driver-booking-details-grid .full-width {
+  grid-column: 1 / -1;
+}
+
+.driver-booking-details-grid span,
+.police-alert-details b {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 950;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.driver-booking-details-grid b,
+.police-alert-details span {
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 900;
+  line-height: 1.45;
+  word-break: break-word;
+}
+
+.driver-booking-actions {
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+}
+
+.driver-booking-actions button {
+  flex: 1;
+  min-width: 170px;
+}
+
+.police-alert-card {
+  padding: 22px;
+  border-left: 7px solid var(--blue);
+}
+
+.police-alert-card.critical,
+.police-alert-card.failed {
+  border-left-color: var(--red);
+}
+
+.police-alert-card.high {
+  border-left-color: var(--orange);
+}
+
+.police-alert-card.cleared {
+  border-left-color: var(--green);
+}
+
+.empty-driver-bookings,
+.empty-police-alerts {
+  padding: 34px;
+  text-align: center;
+}
+
+/* =========================================================
+   BULK UPLOAD / HOSPITALS / USERS
+========================================================= */
+
+.bulk-upload-card,
+.hospital-bulk-card {
+  position: relative;
+  overflow: hidden;
+}
+
+.bulk-upload-grid,
+.hospital-bulk-upload {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 14px;
+  align-items: end;
+  margin-top: 16px;
+}
+
+.bulk-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.bulk-role-pill {
+  padding: 10px 14px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, var(--blue), var(--blue-dark));
+  color: white;
+  font-weight: 950;
+  white-space: nowrap;
+}
+
+.upload-result-summary,
+.bulk-result-summary {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 12px 0;
+}
+
+.upload-result-summary > div,
+.bulk-result-summary span {
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: white;
+  border: 1px solid var(--border);
+  font-weight: 900;
+}
+
+.hospital-map-tools {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 12px;
+  align-items: end;
+  padding: 16px;
+  border-radius: 18px;
+  background: #f8fafc;
+  border: 1px solid var(--border);
+}
+
+.hospital-map-header,
+.public-hospitals-map-header {
+  padding-bottom: 16px;
+}
+
+.hospital-map-coordinates {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.hospital-map-coordinates span {
+  padding: 8px 11px;
+  border-radius: 999px;
+  background: #dbeafe;
+  color: #1e40af;
+  font-size: 13px;
+  font-weight: 950;
+}
+
+.inline-input-action {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.inline-input-action input {
+  flex: 1;
+}
+
+/* =========================================================
+   ADMIN MESSAGES / CONTACT ADMIN
+========================================================= */
+
+.admin-message-card {
+  padding: 24px;
+  border-left: 7px solid var(--blue);
+}
+
+.admin-message-card-header h2,
+.sent-message-top h3 {
+  margin: 10px 0 6px;
+  color: var(--text);
+  font-weight: 950;
+  letter-spacing: -0.035em;
+}
+
+.admin-message-date,
+.sent-message-top small {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 850;
+  white-space: nowrap;
+}
+
+.admin-message-body,
+.sent-message-admin-note {
+  margin: 16px 0;
+  padding: 16px;
+  border-radius: 18px;
+  background: #f8fafc;
+  border: 1px solid var(--border);
+}
+
+.admin-message-body span {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 950;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+}
+
+.admin-message-body p,
+.sent-message-card p {
+  margin: 0;
+  color: #334155;
+  line-height: 1.7;
+  font-weight: 700;
+}
+
+/* =========================================================
+   NOTIFICATIONS
+========================================================= */
+
+.notification-wrapper {
+  position: relative;
+}
+
+.notification-button {
+  position: relative;
+  min-height: 42px;
+  padding: 9px 12px !important;
+  border-radius: 13px !important;
+  background: rgba(255,255,255,0.12) !important;
+  color: white !important;
+  border: 1px solid rgba(255,255,255,0.18) !important;
+  font-size: 18px !important;
+}
+
+.notification-count {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  min-width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  background: #ef4444;
+  color: white;
+  font-size: 11px;
+  font-weight: 950;
+}
+
+.notification-dropdown {
+  position: absolute;
+  top: 50px;
+  right: 0;
+  width: 370px;
+  max-height: 430px;
+  overflow-y: auto;
+  border-radius: 22px;
+  background: white;
+  color: var(--text);
+  box-shadow: var(--shadow-lg);
+  border: 1px solid var(--border);
+  z-index: 2000;
+}
+
+.notification-header,
+.notification-item,
+.notification-empty {
+  padding: 15px 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.notification-header h3 {
+  margin: 0;
+}
+
+.notification-item strong {
+  display: block;
+  margin-bottom: 5px;
+}
+
+.notification-item p {
+  margin: 0;
+  color: #475569;
+  line-height: 1.5;
+}
+
+.notification-item.info { border-left: 5px solid var(--blue); }
+.notification-item.warning { border-left: 5px solid var(--orange); }
+.notification-item.danger { border-left: 5px solid var(--red); }
+.notification-item.success { border-left: 5px solid var(--green); }
+
+/* =========================================================
+   RESPONSIVE
+========================================================= */
+
+@media (max-width: 1180px) {
+  .dashboard-grid,
+  .advanced-dashboard-grid,
+  .card-grid,
+  .report-grid,
+  .hospital-stats-grid,
+  .police-stats-grid,
+  .map-summary-grid,
+  .route-info-grid,
+  .booking-summary-grid,
+  .public-hospital-summary-grid,
+  .verification-review-summary,
+  .admin-message-summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .driver-booking-grid,
+  .driver-verification-grid,
+  .police-alert-grid,
+  .dashboard-two-column,
+  .profile-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .public-booking-control-card,
+  .public-hospital-filter-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .driver-booking-details-grid,
+  .public-booking-result-grid,
+  .public-profile-details-grid,
+  .role-profile-grid,
+  .duty-status-grid,
+  .contact-admin-user-grid,
+  .admin-message-details-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 900px) {
+  .app-body {
+    display: block;
+  }
+
+  .sidebar {
+    width: 100%;
+    flex: none;
+    position: relative;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 13px;
+    border-right: none;
+    border-bottom: 1px solid rgba(255,255,255,0.14);
+    overflow-x: auto;
+  }
+
+  .sidebar h3 {
+    display: none;
+  }
+
+  .sidebar-main-menu,
+  .sidebar-bottom-menu {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 0;
+    padding-top: 0;
+    border: none;
+  }
+
+  .sidebar a,
+  .sidebar-dropdown-btn {
+    min-width: max-content;
+    white-space: nowrap;
+  }
+
+  .sidebar-submenu {
+    position: absolute;
+    z-index: 1200;
+    padding: 10px;
+    border-radius: 16px;
+    background: #0f172a;
+    box-shadow: var(--shadow-lg);
+  }
+
+  .main-content {
+    width: 100%;
+  }
+}
+
+@media (max-width: 760px) {
+  .navbar {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 16px;
+  }
+
+  .navbar-right {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .page {
+    padding: 15px;
+  }
+
+  .page h1 {
+    font-size: 27px;
+  }
+
+  .dashboard-hero,
+  .driver-dashboard-hero,
+  .profile-hero,
+  .patient-profile-hero,
+  .public-profile-create-hero,
+  .public-hospitals-hero,
+  .public-booking-hero,
+  .driver-bookings-hero,
+  .contact-admin-hero,
+  .admin-messages-hero {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 24px;
+    border-radius: 24px;
+  }
+
+  .dashboard-hero h1,
+  .driver-dashboard-hero h1,
+  .patient-profile-hero h1,
+  .public-profile-create-hero h1,
+  .public-hospitals-hero h1,
+  .public-booking-hero h1,
+  .driver-bookings-hero h1,
+  .contact-admin-hero h1,
+  .admin-messages-hero h1 {
+    font-size: 28px;
+  }
+
+  .data-form,
+  .public-patient-create-card .data-form,
+  .change-password-form,
+  .dashboard-grid,
+  .advanced-dashboard-grid,
+  .card-grid,
+  .report-grid,
+  .hospital-stats-grid,
+  .police-stats-grid,
+  .map-summary-grid,
+  .route-info-grid,
+  .booking-summary-grid,
+  .public-hospital-summary-grid,
+  .public-profile-status-grid,
+  .verification-review-summary,
+  .admin-message-summary-grid,
+  .public-booking-control-card,
+  .public-hospital-filter-grid,
+  .driver-booking-details-grid,
+  .public-booking-result-grid,
+  .public-profile-details-grid,
+  .role-profile-grid,
+  .duty-status-grid,
+  .contact-admin-user-grid,
+  .admin-message-details-grid,
+  .sent-message-meta,
+  .bulk-upload-grid,
+  .hospital-bulk-upload,
+  .hospital-map-tools {
+    grid-template-columns: 1fr !important;
+  }
+
+  .profile-hero {
+    align-items: flex-start;
+  }
+
+  .profile-status-group {
+    width: 100%;
+    align-items: stretch;
+    margin-left: 0;
+  }
+
+  .profile-detail-row,
+  .verification-check-row,
+  .driver-booking-header,
+  .police-alert-header,
+  .admin-message-card-header,
+  .sent-message-top {
+    flex-direction: column;
+  }
+
+  .profile-detail-row b,
+  .verification-check-row b {
+    text-align: left;
+  }
+
+  .public-profile-main-card {
+    grid-template-columns: 1fr;
+  }
+
+  .public-profile-photo-preview,
+  .public-profile-photo-placeholder {
+    justify-self: start;
+    width: 120px;
+    height: 120px;
+  }
+
+  .form-actions,
+  .action-buttons,
+  .telemetry-actions,
+  .dashboard-action-row,
+  .driver-booking-actions,
+  .public-booking-actions,
+  .contact-admin-actions,
+  .admin-message-actions,
+  .change-password-actions,
+  .patients-tab-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .form-actions button,
+  .action-buttons button,
+  .telemetry-actions button,
+  .dashboard-action-row button,
+  .driver-booking-actions button,
+  .public-booking-actions button,
+  .contact-admin-actions button,
+  .admin-message-actions button,
+  .change-password-actions button,
+  .patients-tab-actions button {
+    width: 100%;
+  }
+
+  table {
+    min-width: 760px;
+  }
+
+  .table-card {
+    overflow-x: auto;
+  }
+
+  .main-map,
+  .public-map-wrapper,
+  .public-booking-map-wrapper,
+  .public-hospitals-map-wrapper,
+  .hospital-map-wrapper,
+  .driver-booking-map-wrapper,
+  .admin-message-map-wrapper {
+    height: 360px !important;
+    min-height: 360px !important;
+  }
+
+  .patient-live-map-box {
+    width: 100%;
+    height: 280px;
+  }
+
+  .notification-dropdown {
+    position: fixed;
+    top: 126px;
+    left: 12px;
+    right: 12px;
+    width: auto;
+  }
+}
+
+@media (max-width: 430px) {
+  .page {
+    padding: 11px;
+  }
+
+  .navbar h2 {
+    font-size: 18px;
+  }
+
+  .form-card,
+  .table-card,
+  .profile-card,
+  .driver-booking-card,
+  .admin-message-card {
+    padding: 16px;
+    border-radius: 18px;
+  }
+
+  .main-map,
+  .public-map-wrapper,
+  .public-booking-map-wrapper,
+  .public-hospitals-map-wrapper,
+  .hospital-map-wrapper,
+  .driver-booking-map-wrapper,
+  .admin-message-map-wrapper {
+    height: 300px !important;
+    min-height: 300px !important;
+  }
+}
+
+/* =========================================================
+   SCROLLBAR
+========================================================= */
+
+::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgba(226, 232, 240, 0.55);
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.9);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #64748b;
+}
+/* =========================================================
+   SMART AMBULANCE SYSTEM - COMPATIBILITY PATCH
+   Paste at the VERY BOTTOM of src/index.css
+   Use this after replacing index.css with the clean UI file.
+========================================================= */
+
+/* ---------- Global stability ---------- */
+html,
+body,
+#root {
+  width: 100% !important;
+  min-height: 100% !important;
+  margin: 0 !important;
+  overflow-x: hidden !important;
+}
+
+body {
+  background:
+    radial-gradient(circle at 10% 12%, rgba(37, 99, 235, 0.24), transparent 28%),
+    radial-gradient(circle at 92% 9%, rgba(34, 197, 94, 0.18), transparent 27%),
+    linear-gradient(135deg, #020617 0%, #071b3a 48%, #0f172a 100%) !important;
+  background-attachment: fixed !important;
+}
+
+/* Prevent white/transparent pages looking broken */
+.page {
+  width: 100% !important;
+  max-width: 100% !important;
+  min-height: calc(100vh - 76px) !important;
+}
+
+.page > h1,
+.page > p {
+  text-shadow: 0 1px 2px rgba(2, 6, 23, 0.25);
+}
+
+/* If a page has no hero, make the title readable */
+.form-card h1,
+.table-card h1,
+.profile-card h1,
+.form-card p,
+.table-card p,
+.profile-card p {
+  text-shadow: none !important;
+}
+
+/* ---------- Make all cards visible and consistent ---------- */
+.form-card,
+.table-card,
+.profile-card,
+.dashboard-card,
+.info-card,
+.report-card,
+.hospital-bulk-card,
+.patient-filter-card,
+.contact-admin-card,
+.my-sent-messages-card,
+.public-patient-create-card,
+.public-profile-summary-card,
+.public-profile-details-card,
+.otp-verification-card,
+.missing-profile-card,
+.public-booking-control-card,
+.public-booking-map-card,
+.public-booking-result-card,
+.public-hospitals-map-card,
+.public-hospital-filter-card,
+.driver-booking-card,
+.driver-verification-card,
+.admin-message-card,
+.sent-message-card {
+  background: rgba(255, 255, 255, 0.96) !important;
+  border: 1px solid rgba(226, 232, 240, 0.95) !important;
+  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.12) !important;
+}
+
+/* ---------- Forms inside special pages ---------- */
+.public-patient-create-card .data-form,
+.contact-admin-form,
+.admin-message-filter-card .data-form,
+.patient-filter-card .bulk-upload-grid,
+.bulk-upload-grid,
+.hospital-bulk-upload,
+.public-booking-control-card,
+.public-hospital-filter-grid,
+.change-password-form {
+  display: grid !important;
+  gap: 16px !important;
+}
+
+/* ---------- Button width fix: do not make desktop buttons full width ---------- */
+@media (min-width: 761px) {
+  button,
+  .secondary-btn,
+  .live-btn,
+  .danger-btn,
+  .edit-btn,
+  .export-btn {
+    width: auto !important;
+  }
+
+  .data-form button[type="submit"] {
+    width: auto !important;
+  }
+}
+
+/* ---------- Tables: stop layout breaking ---------- */
+.table-card {
+  overflow-x: auto !important;
+  width: 100% !important;
+}
+
+.table-card table {
+  width: 100% !important;
+  min-width: 860px !important;
+}
+
+.table-card td,
+.table-card th {
+  white-space: normal !important;
+  vertical-align: top !important;
+}
+
+/* ---------- Leaflet maps: strongest fix ---------- */
+.leaflet-container {
+  width: 100% !important;
+  height: 100% !important;
+  min-height: inherit !important;
+  z-index: 1 !important;
+  border-radius: inherit !important;
+}
+
+.map-card {
+  min-height: 580px !important;
+  padding: 16px !important;
+}
+
+.main-map {
+  height: 580px !important;
+  min-height: 580px !important;
+  width: 100% !important;
+}
+
+.public-map-wrapper,
+.public-booking-map-wrapper,
+.public-hospitals-map-wrapper,
+.hospital-map-wrapper,
+.driver-booking-map-wrapper,
+.admin-message-map-wrapper {
+  display: block !important;
+  width: 100% !important;
+  overflow: hidden !important;
+  border-radius: 22px !important;
+  border: 1px solid #cbd5e1 !important;
+  background: #e2e8f0 !important;
+}
+
+.public-map-wrapper,
+.public-map,
+.public-map-wrapper .leaflet-container {
+  height: 620px !important;
+  min-height: 620px !important;
+}
+
+.public-booking-map-wrapper,
+.public-booking-map,
+.public-booking-map-wrapper .leaflet-container {
+  height: 620px !important;
+  min-height: 620px !important;
+}
+
+.public-hospitals-map-wrapper,
+.public-hospitals-leaflet-map,
+.public-hospitals-map-wrapper .leaflet-container {
+  height: 520px !important;
+  min-height: 520px !important;
+}
+
+.hospital-map-wrapper,
+.hospital-picker-map,
+.hospital-map-wrapper .leaflet-container {
+  height: 430px !important;
+  min-height: 430px !important;
+}
+
+.driver-booking-map-wrapper,
+.driver-booking-map,
+.driver-booking-map-wrapper .leaflet-container {
+  height: 380px !important;
+  min-height: 380px !important;
+}
+
+.admin-message-map-wrapper,
+.admin-message-map,
+.admin-message-map-wrapper .leaflet-container {
+  height: 320px !important;
+  min-height: 320px !important;
+}
+
+.patient-live-map-box {
+  height: auto !important;
+}
+
+.patient-live-map,
+.patient-live-map-box .leaflet-container {
+  width: 100% !important;
+  height: 260px !important;
+  min-height: 260px !important;
+}
+
+/* ---------- Driver Bookings exact class names ---------- */
+.driver-booking-grid {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 24px !important;
+  margin-top: 24px !important;
+}
+
+.driver-booking-card {
+  padding: 26px !important;
+  border-radius: 28px !important;
+  border-left: 7px solid #2563eb !important;
+}
+
+.driver-booking-header {
+  display: flex !important;
+  justify-content: space-between !important;
+  align-items: flex-start !important;
+  gap: 18px !important;
+  padding-bottom: 18px !important;
+  margin-bottom: 18px !important;
+  border-bottom: 1px solid #e2e8f0 !important;
+}
+
+.driver-booking-header h2 {
+  color: #0f172a !important;
+  font-size: 26px !important;
+  font-weight: 950 !important;
+}
+
+.driver-booking-distance {
+  min-width: 120px !important;
+  padding: 14px 16px !important;
+  border-radius: 18px !important;
+  background: linear-gradient(135deg, #eff6ff, #ffffff) !important;
+  border: 1px solid #bfdbfe !important;
+}
+
+.driver-booking-details-grid {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 14px !important;
+}
+
+.driver-booking-details-grid > div {
+  min-height: 86px !important;
+  padding: 15px !important;
+  border-radius: 18px !important;
+  background: #f8fafc !important;
+  border: 1px solid #e2e8f0 !important;
+}
+
+.driver-booking-details-grid .full-width {
+  grid-column: 1 / -1 !important;
+}
+
+.driver-booking-route-note {
+  margin-top: 18px !important;
+  padding: 14px 16px !important;
+  border-radius: 18px !important;
+  background: #eff6ff !important;
+  border: 1px solid #bfdbfe !important;
+  color: #1e40af !important;
+}
+
+/* ---------- Public booking exact class names ---------- */
+.public-booking-control-card {
+  grid-template-columns: 260px 1.4fr 1.4fr auto !important;
+}
+
+.public-booking-patient-card,
+.booking-selected-pill {
+  background: linear-gradient(135deg, #eff6ff, #ffffff) !important;
+  border: 1px solid #bfdbfe !important;
+  border-radius: 18px !important;
+  padding: 15px !important;
+}
+
+.booking-summary-grid,
+.public-hospital-summary-grid,
+.public-profile-status-grid,
+.hospital-stats-grid,
+.police-stats-grid,
+.map-summary-grid,
+.route-info-grid {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 18px !important;
+}
+
+/* ---------- Public profile photo alignment ---------- */
+.public-profile-main-card {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) 150px !important;
+  align-items: center !important;
+  gap: 26px !important;
+}
+
+.public-profile-photo-preview,
+.public-profile-photo-placeholder {
+  width: 150px !important;
+  height: 150px !important;
+  justify-self: end !important;
+  border-radius: 30px !important;
+  overflow: hidden !important;
+}
+
+.public-profile-photo-preview img {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  margin: 0 !important;
+}
+
+/* ---------- Notification dropdown mobile/desktop ---------- */
+.notification-dropdown {
+  z-index: 3000 !important;
+}
+
+/* ---------- Mobile fixes ---------- */
+@media (max-width: 1180px) {
+  .driver-booking-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  .booking-summary-grid,
+  .public-hospital-summary-grid,
+  .public-profile-status-grid,
+  .hospital-stats-grid,
+  .police-stats-grid,
+  .map-summary-grid,
+  .route-info-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  .public-booking-control-card,
+  .public-hospital-filter-grid,
+  .driver-booking-details-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+
+@media (max-width: 760px) {
+  .page {
+    padding: 14px !important;
+  }
+
+  .navbar {
+    height: auto !important;
+    flex-direction: column !important;
+    align-items: flex-start !important;
+  }
+
+  .navbar-right {
+    width: 100% !important;
+    justify-content: space-between !important;
+  }
+
+  .sidebar {
+    width: 100% !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+  }
+
+  .sidebar-main-menu,
+  .sidebar-bottom-menu {
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+  }
+
+  .sidebar a,
+  .sidebar-dropdown-btn {
+    min-width: max-content !important;
+  }
+
+  .data-form,
+  .public-patient-create-card .data-form,
+  .public-booking-control-card,
+  .public-hospital-filter-grid,
+  .driver-booking-details-grid,
+  .booking-summary-grid,
+  .public-hospital-summary-grid,
+  .public-profile-status-grid,
+  .hospital-stats-grid,
+  .police-stats-grid,
+  .map-summary-grid,
+  .route-info-grid,
+  .public-booking-result-grid,
+  .public-profile-details-grid,
+  .role-profile-grid,
+  .contact-admin-user-grid,
+  .admin-message-details-grid,
+  .sent-message-meta,
+  .bulk-upload-grid,
+  .hospital-bulk-upload,
+  .hospital-map-tools {
+    grid-template-columns: 1fr !important;
+  }
+
+  .public-profile-main-card {
+    grid-template-columns: 1fr !important;
+  }
+
+  .public-profile-photo-preview,
+  .public-profile-photo-placeholder {
+    justify-self: start !important;
+    width: 120px !important;
+    height: 120px !important;
+  }
+
+  .driver-booking-header,
+  .public-booking-map-header,
+  .public-hospitals-map-header,
+  .table-header,
+  .dashboard-table-header {
+    flex-direction: column !important;
+    align-items: stretch !important;
+  }
+
+  .form-actions,
+  .action-buttons,
+  .telemetry-actions,
+  .driver-booking-actions,
+  .public-booking-actions,
+  .dashboard-action-row {
+    flex-direction: column !important;
+    align-items: stretch !important;
+  }
+
+  .form-actions button,
+  .action-buttons button,
+  .telemetry-actions button,
+  .driver-booking-actions button,
+  .public-booking-actions button,
+  .dashboard-action-row button {
+    width: 100% !important;
+  }
+
+  .main-map,
+  .map-card,
+  .public-map-wrapper,
+  .public-map,
+  .public-map-wrapper .leaflet-container,
+  .public-booking-map-wrapper,
+  .public-booking-map,
+  .public-booking-map-wrapper .leaflet-container,
+  .public-hospitals-map-wrapper,
+  .public-hospitals-leaflet-map,
+  .public-hospitals-map-wrapper .leaflet-container,
+  .hospital-map-wrapper,
+  .hospital-picker-map,
+  .hospital-map-wrapper .leaflet-container,
+  .driver-booking-map-wrapper,
+  .driver-booking-map,
+  .driver-booking-map-wrapper .leaflet-container,
+  .admin-message-map-wrapper,
+  .admin-message-map,
+  .admin-message-map-wrapper .leaflet-container {
+    height: 340px !important;
+    min-height: 340px !important;
+  }
+
+  .notification-dropdown {
+    position: fixed !important;
+    top: 120px !important;
+    left: 12px !important;
+    right: 12px !important;
+    width: auto !important;
+  }
+}
+/* =========================================================
+   SMART AMBULANCE SYSTEM - PAGE FIX PATCH
+   Fixes:
+   1. Driver Verification huge video/photo
+   2. Public Patients table huge profile photo
+   3. Reports cards spacing/readability
+   Paste this at the VERY BOTTOM of src/index.css
+========================================================= */
+
+/* =========================================================
+   1) DRIVER VERIFICATION REVIEW PAGE
+========================================================= */
+
+.verification-review-summary {
+  width: 100% !important;
+  display: grid !important;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)) !important;
+  gap: 18px !important;
+  margin: 22px 0 24px !important;
+}
+
+.verification-review-stat {
+  min-height: 112px !important;
+  padding: 20px !important;
+  border-radius: 22px !important;
+  background: rgba(255, 255, 255, 0.96) !important;
+  border: 1px solid rgba(226, 232, 240, 0.95) !important;
+  border-left: 6px solid #2563eb !important;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.1) !important;
+}
+
+.verification-review-stat span {
+  display: block !important;
+  margin-bottom: 10px !important;
+  color: #64748b !important;
+  font-size: 12px !important;
+  font-weight: 950 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.08em !important;
+}
+
+.verification-review-stat b {
+  display: block !important;
+  color: #0f172a !important;
+  font-size: 26px !important;
+  font-weight: 950 !important;
+  letter-spacing: -0.04em !important;
+}
+
+.driver-verification-grid {
+  width: 100% !important;
+  display: grid !important;
+  grid-template-columns: repeat(auto-fit, minmax(440px, 1fr)) !important;
+  gap: 24px !important;
+  margin-top: 24px !important;
+  align-items: start !important;
+}
+
+.driver-verification-card {
+  width: 100% !important;
+  max-width: 860px !important;
+  padding: 24px !important;
+  border-radius: 28px !important;
+  background: rgba(255, 255, 255, 0.97) !important;
+  border: 1px solid rgba(226, 232, 240, 0.95) !important;
+  border-left: 7px solid #2563eb !important;
+  box-shadow: 0 18px 44px rgba(15, 23, 42, 0.11) !important;
+  overflow: hidden !important;
+}
+
+.driver-verification-header {
+  display: flex !important;
+  gap: 16px !important;
+  align-items: center !important;
+  padding-bottom: 16px !important;
+  margin-bottom: 18px !important;
+  border-bottom: 1px solid #e2e8f0 !important;
+}
+
+.driver-review-avatar {
+  width: 72px !important;
+  height: 72px !important;
+  min-width: 72px !important;
+  border-radius: 50% !important;
+  overflow: hidden !important;
+  display: grid !important;
+  place-items: center !important;
+  background: linear-gradient(135deg, #dbeafe, #eff6ff) !important;
+  color: #1d4ed8 !important;
+  font-size: 28px !important;
+  font-weight: 950 !important;
+}
+
+.driver-review-avatar img {
+  width: 100% !important;
+  height: 100% !important;
+  max-width: 72px !important;
+  max-height: 72px !important;
+  object-fit: cover !important;
+  border-radius: 50% !important;
+  display: block !important;
+}
+
+.driver-verification-header h2 {
+  margin: 0 0 5px !important;
+  color: #0f172a !important;
+  font-size: 23px !important;
+  font-weight: 950 !important;
+  letter-spacing: -0.04em !important;
+}
+
+.driver-verification-header p {
+  margin: 0 0 8px !important;
+  color: #64748b !important;
+  font-weight: 800 !important;
+}
+
+.driver-review-details {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 12px !important;
+  margin-top: 0 !important;
+}
+
+.driver-review-details > div,
+.driver-review-address {
+  padding: 14px !important;
+  border-radius: 17px !important;
+  background: #f8fafc !important;
+  border: 1px solid #e2e8f0 !important;
+}
+
+.driver-review-details span,
+.driver-review-address span {
+  display: block !important;
+  margin-bottom: 7px !important;
+  color: #64748b !important;
+  font-size: 11px !important;
+  font-weight: 950 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.08em !important;
+}
+
+.driver-review-details b,
+.driver-review-address b {
+  color: #0f172a !important;
+  font-size: 14px !important;
+  font-weight: 900 !important;
+  word-break: break-word !important;
+}
+
+.driver-review-address {
+  margin-top: 12px !important;
+}
+
+/* Important: stop face video first-frame from becoming giant */
+.driver-review-video {
+  width: 100% !important;
+  max-width: 100% !important;
+  height: 360px !important;
+  max-height: 360px !important;
+  margin-top: 16px !important;
+  border-radius: 22px !important;
+  overflow: hidden !important;
+  background: #020617 !important;
+  border: 1px solid #1e293b !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+.driver-review-video video,
+.driver-verification-card video {
+  width: 100% !important;
+  height: 100% !important;
+  max-width: 100% !important;
+  max-height: 360px !important;
+  object-fit: contain !important;
+  display: block !important;
+  background: #020617 !important;
+}
+
+/* Safety: any accidental image/video inside driver verification card should not explode */
+.driver-verification-card img:not(.driver-review-avatar img),
+.driver-verification-card video {
+  max-width: 100% !important;
+}
+
+.driver-review-remarks {
+  display: grid !important;
+  gap: 8px !important;
+  margin-top: 16px !important;
+}
+
+.driver-review-remarks label {
+  color: #334155 !important;
+  font-size: 12px !important;
+  font-weight: 950 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.07em !important;
+}
+
+.driver-review-remarks textarea {
+  width: 100% !important;
+  min-height: 95px !important;
+  border-radius: 16px !important;
+  border: 1px solid #cbd5e1 !important;
+  background: #f8fafc !important;
+  padding: 13px !important;
+}
+
+.driver-review-actions {
+  display: flex !important;
+  gap: 12px !important;
+  flex-wrap: wrap !important;
+  margin-top: 16px !important;
+}
+
+.driver-review-actions button {
+  flex: 1 !important;
+  min-width: 160px !important;
+}
+
+/* =========================================================
+   2) PATIENTS / PUBLIC PROFILES TABLE PHOTO FIX
+========================================================= */
+
+/* Exact table photo class used in HospitalPatients.jsx */
+.table-card table img.patient-profile-table-photo,
+img.patient-profile-table-photo,
+.patient-profile-table-photo {
+  width: 56px !important;
+  height: 56px !important;
+  min-width: 56px !important;
+  max-width: 56px !important;
+  min-height: 56px !important;
+  max-height: 56px !important;
+  object-fit: cover !important;
+  object-position: center !important;
+  border-radius: 14px !important;
+  border: 2px solid #e2e8f0 !important;
+  background: #f8fafc !important;
+  display: block !important;
+  box-shadow: 0 6px 14px rgba(15, 23, 42, 0.08) !important;
+}
+
+.table-card table td:first-child {
+  width: 80px !important;
+  max-width: 80px !important;
+  white-space: nowrap !important;
+}
+
+/* Prevent any accidental normal img in table from becoming page-size */
+.table-card table td img {
+  max-width: 72px !important;
+  max-height: 72px !important;
+  object-fit: cover !important;
+}
+
+/* Patient table readability */
+.patient-filter-card {
+  margin: 22px 0 !important;
+  padding: 22px !important;
+}
+
+.patient-filter-card .bulk-upload-grid {
+  display: grid !important;
+  grid-template-columns: 2fr 1fr 1fr 1fr !important;
+  gap: 16px !important;
+  align-items: end !important;
+}
+
+.patients-tab-actions {
+  margin: 18px 0 !important;
+  display: flex !important;
+  gap: 12px !important;
+  flex-wrap: wrap !important;
+}
+
+.hospital-stats-grid {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)) !important;
+  gap: 18px !important;
+}
+
+.hospital-stat-card {
+  min-height: 110px !important;
+  padding: 20px !important;
+}
+
+.hospital-stat-card h3 {
+  margin: 0 0 10px !important;
+  color: #64748b !important;
+  font-size: 12px !important;
+  font-weight: 950 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.08em !important;
+}
+
+.hospital-stat-card p {
+  margin: 0 !important;
+  color: #0f172a !important;
+  font-size: 28px !important;
+  font-weight: 950 !important;
+}
+
+/* =========================================================
+   3) REPORTS PAGE FIX
+========================================================= */
+
+.report-grid {
+  width: 100% !important;
+  display: grid !important;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)) !important;
+  gap: 18px !important;
+  margin: 24px 0 !important;
+}
+
+.report-card {
+  min-height: 118px !important;
+  padding: 22px !important;
+  border-radius: 24px !important;
+  background: rgba(255, 255, 255, 0.96) !important;
+  border: 1px solid rgba(226, 232, 240, 0.95) !important;
+  border-left: 6px solid #2563eb !important;
+  box-shadow: 0 14px 34px rgba(15, 23, 42, 0.12) !important;
+}
+
+.report-card h3 {
+  margin: 0 0 16px !important;
+  color: #0f172a !important;
+  font-size: 19px !important;
+  line-height: 1.25 !important;
+  font-weight: 950 !important;
+  letter-spacing: -0.035em !important;
+}
+
+.report-card p {
+  margin: 0 !important;
+  color: #0f172a !important;
+  font-size: 26px !important;
+  font-weight: 950 !important;
+}
+
+.report-card:nth-child(2),
+.report-card.available-card {
+  border-left-color: #16a34a !important;
+}
+
+.report-card:nth-child(3),
+.report-card.trip-card {
+  border-left-color: #f59e0b !important;
+}
+
+.report-card:nth-child(4),
+.report-card.hospital-card {
+  border-left-color: #7c3aed !important;
+}
+
+/* Report page title */
+.page > h1 {
+  margin-bottom: 8px !important;
+}
+
+.page > p {
+  margin-bottom: 22px !important;
+}
+
+/* =========================================================
+   PAGE WIDTH / SIDEBAR BALANCE FIX
+========================================================= */
+
+.app-body {
+  width: 100% !important;
+}
+
+.main-content {
+  min-width: 0 !important;
+  width: calc(100% - 265px) !important;
+}
+
+.sidebar {
+  z-index: 50 !important;
+}
+
+.page {
+  max-width: 100% !important;
+  overflow-x: hidden !important;
+}
+
+/* Avoid hidden content behind sidebar on desktop */
+@media (min-width: 901px) {
+  .app-body {
+    display: flex !important;
+  }
+
+  .sidebar {
+    width: 265px !important;
+    min-width: 265px !important;
+    flex: 0 0 265px !important;
+  }
+
+  .main-content {
+    flex: 1 1 auto !important;
+    width: auto !important;
+    min-width: 0 !important;
+  }
+}
+
+/* =========================================================
+   RESPONSIVE FIX
+========================================================= */
+
+@media (max-width: 1180px) {
+  .driver-verification-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  .driver-verification-card {
+    max-width: 100% !important;
+  }
+
+  .patient-filter-card .bulk-upload-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+
+@media (max-width: 760px) {
+  .driver-review-details,
+  .patient-filter-card .bulk-upload-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  .driver-review-video,
+  .driver-review-video video,
+  .driver-verification-card video {
+    height: 280px !important;
+    max-height: 280px !important;
+  }
+
+  .driver-review-actions {
+    flex-direction: column !important;
+  }
+
+  .driver-review-actions button {
+    width: 100% !important;
+  }
+
+  .report-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  .report-card {
+    min-height: 100px !important;
+  }
+
+  .table-card table {
+    min-width: 900px !important;
+  }
+}
+/* =========================================================
+   DASHBOARD VISIBILITY FIX
+   Paste this at the VERY BOTTOM of src/index.css
+   Fixes dashboard font visibility on dark animated background.
+========================================================= */
+
+/* Dashboard page title area */
+.page .dashboard-hero,
+.page .driver-dashboard-hero {
+  margin-bottom: 28px !important;
+  padding: 36px 40px !important;
+  border-radius: 30px !important;
+  border: 1px solid rgba(255, 255, 255, 0.18) !important;
+  box-shadow: 0 24px 65px rgba(2, 6, 23, 0.35) !important;
+}
+
+.dashboard-hero {
+  background:
+    radial-gradient(circle at top right, rgba(37, 99, 235, 0.48), transparent 36%),
+    linear-gradient(135deg, #020617 0%, #0f2f68 55%, #1d4ed8 100%) !important;
+}
+
+.driver-dashboard-hero {
+  background:
+    radial-gradient(circle at top right, rgba(34, 197, 94, 0.38), transparent 36%),
+    linear-gradient(135deg, #020617 0%, #064e3b 55%, #16a34a 100%) !important;
+}
+
+.dashboard-hero h1,
+.driver-dashboard-hero h1 {
+  color: #ffffff !important;
+  font-size: 38px !important;
+  font-weight: 950 !important;
+  letter-spacing: -0.045em !important;
+  text-shadow: 0 3px 14px rgba(0, 0, 0, 0.35) !important;
+}
+
+.dashboard-hero p,
+.driver-dashboard-hero p {
+  color: #e0f2fe !important;
+  font-size: 15px !important;
+  font-weight: 750 !important;
+  line-height: 1.7 !important;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.28) !important;
+}
+
+/* Dashboard section headings on dark background */
+.dashboard-section-title {
+  margin: 30px 0 16px !important;
+  padding: 18px 22px !important;
+  border-radius: 22px !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  backdrop-filter: blur(14px) !important;
+}
+
+.dashboard-section-title h2 {
+  margin: 0 0 6px !important;
+  color: #ffffff !important;
+  font-size: 25px !important;
+  font-weight: 950 !important;
+  letter-spacing: -0.035em !important;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.3) !important;
+}
+
+.dashboard-section-title p {
+  margin: 0 !important;
+  color: #cbd5e1 !important;
+  font-size: 14px !important;
+  font-weight: 750 !important;
+  line-height: 1.6 !important;
+}
+
+/* Dashboard KPI cards */
+.dashboard-grid,
+.advanced-dashboard-grid {
+  gap: 20px !important;
+}
+
+.dashboard-card {
+  min-height: 140px !important;
+  padding: 24px !important;
+  border-radius: 26px !important;
+  background: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  border-left: 7px solid #2563eb !important;
+  box-shadow: 0 18px 45px rgba(2, 6, 23, 0.22) !important;
+  overflow: hidden !important;
+}
+
+.dashboard-card h3 {
+  margin: 0 0 14px !important;
+  color: #334155 !important;
+  font-size: 13px !important;
+  font-weight: 950 !important;
+  line-height: 1.35 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.07em !important;
+  text-shadow: none !important;
+}
+
+.dashboard-card p {
+  margin: 0 !important;
+  color: #020617 !important;
+  font-size: 36px !important;
+  line-height: 1.05 !important;
+  font-weight: 950 !important;
+  letter-spacing: -0.055em !important;
+  text-shadow: none !important;
+}
+
+.dashboard-card span {
+  display: block !important;
+  margin-top: 10px !important;
+  color: #475569 !important;
+  font-size: 14px !important;
+  font-weight: 750 !important;
+  line-height: 1.55 !important;
+}
+
+/* Different card accents */
+.dashboard-card.ambulance-card,
+.dashboard-card.driver-card {
+  border-left-color: #2563eb !important;
+}
+
+.dashboard-card.available-card,
+.dashboard-card.on-duty-card,
+.dashboard-card.verified-card,
+.dashboard-card.completed-card,
+.dashboard-card.cleared-card {
+  border-left-color: #16a34a !important;
+}
+
+.dashboard-card.trip-card,
+.dashboard-card.alert-card,
+.dashboard-card.rejected-card {
+  border-left-color: #dc2626 !important;
+}
+
+.dashboard-card.signal-card,
+.dashboard-card.pending-card,
+.dashboard-card.off-duty-card {
+  border-left-color: #f59e0b !important;
+}
+
+.dashboard-card.hospital-card {
+  border-left-color: #7c3aed !important;
+}
+
+/* Dashboard table cards */
+.dashboard-two-column .table-card,
+.dashboard-table-card,
+.table-card {
+  color: #0f172a !important;
+}
+
+.dashboard-two-column .table-card h2,
+.dashboard-table-header h2,
+.table-card h2 {
+  color: #0f172a !important;
+  font-weight: 950 !important;
+  text-shadow: none !important;
+}
+
+.dashboard-two-column .table-card p,
+.dashboard-table-header p,
+.table-card p {
+  color: #64748b !important;
+  font-weight: 700 !important;
+  text-shadow: none !important;
+}
+
+/* Workflow boxes if dashboard has operational flow */
+.workflow-box,
+.advanced-workflow-box {
+  display: grid !important;
+  gap: 16px !important;
+}
+
+.workflow-box div,
+.advanced-workflow-box div {
+  padding: 20px !important;
+  border-radius: 22px !important;
+  background: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  box-shadow: 0 14px 34px rgba(2, 6, 23, 0.18) !important;
+}
+
+.workflow-box b,
+.advanced-workflow-box b {
+  color: #0f172a !important;
+  font-size: 16px !important;
+  font-weight: 950 !important;
+}
+
+.workflow-box p,
+.advanced-workflow-box p {
+  color: #64748b !important;
+  font-weight: 700 !important;
+  line-height: 1.6 !important;
+}
+
+/* Dashboard buttons */
+.dashboard-hero-actions,
+.dashboard-action-row {
+  display: flex !important;
+  gap: 12px !important;
+  flex-wrap: wrap !important;
+}
+
+.dashboard-hero-actions button,
+.dashboard-action-row button {
+  min-height: 46px !important;
+  padding: 11px 16px !important;
+  border-radius: 14px !important;
+  font-weight: 950 !important;
+}
+
+/* Driver dashboard badges */
+.driver-dashboard-badges {
+  display: flex !important;
+  gap: 10px !important;
+  flex-wrap: wrap !important;
+  margin-top: 16px !important;
+}
+
+.driver-dashboard-badges span {
+  padding: 8px 12px !important;
+  border-radius: 999px !important;
+  background: rgba(255, 255, 255, 0.16) !important;
+  border: 1px solid rgba(255, 255, 255, 0.24) !important;
+  color: #ffffff !important;
+  font-size: 13px !important;
+  font-weight: 950 !important;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.25) !important;
+}
+
+/* Dashboard page fallback for ordinary h1/p on dark bg */
+.page > h1 {
+  color: #ffffff !important;
+  text-shadow: 0 3px 14px rgba(0, 0, 0, 0.35) !important;
+}
+
+.page > p {
+  color: #dbeafe !important;
+  font-weight: 750 !important;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.28) !important;
+}
+
+/* But keep card/table text dark */
+.form-card *,
+.table-card *,
+.dashboard-card *,
+.profile-card * {
+  text-shadow: none !important;
+}
+
+/* Mobile */
+@media (max-width: 1180px) {
+  .advanced-dashboard-grid,
+  .dashboard-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+
+@media (max-width: 760px) {
+  .dashboard-hero,
+  .driver-dashboard-hero {
+    padding: 24px !important;
+    border-radius: 24px !important;
+  }
+
+  .dashboard-hero h1,
+  .driver-dashboard-hero h1 {
+    font-size: 29px !important;
+  }
+
+  .advanced-dashboard-grid,
+  .dashboard-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  .dashboard-card {
+    min-height: 118px !important;
+    padding: 20px !important;
+  }
+
+  .dashboard-card p {
+    font-size: 32px !important;
+  }
+
+  .dashboard-section-title {
+    padding: 16px !important;
+  }
+
+  .dashboard-section-title h2 {
+    font-size: 22px !important;
+  }
+
+  .dashboard-hero-actions,
+  .dashboard-action-row {
+    flex-direction: column !important;
+    align-items: stretch !important;
+  }
+
+  .dashboard-hero-actions button,
+  .dashboard-action-row button {
+    width: 100% !important;
+  }
+}
+/* =========================================================
+   CONTACT ADMIN + ADMIN MESSAGES VISIBILITY FIX
+   Paste this at the VERY BOTTOM of src/index.css
+   Fixes font visibility, cards, filters, sent messages, maps.
+========================================================= */
+
+/* ---------- Page shell ---------- */
+
+.contact-admin-page,
+.admin-messages-page {
+  max-width: 1280px !important;
+  margin: 0 auto !important;
+  color: #0f172a !important;
+}
+
+/* ---------- Hero sections ---------- */
+
+.contact-admin-hero,
+.admin-messages-hero {
+  position: relative !important;
+  overflow: hidden !important;
+  margin-bottom: 28px !important;
+  padding: 36px 40px !important;
+  border-radius: 30px !important;
+  background:
+    radial-gradient(circle at top right, rgba(96, 165, 250, 0.44), transparent 36%),
+    linear-gradient(135deg, #020617 0%, #0f2f68 58%, #2563eb 100%) !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.18) !important;
+  box-shadow: 0 24px 65px rgba(2, 6, 23, 0.35) !important;
+  display: flex !important;
+  justify-content: space-between !important;
+  align-items: flex-start !important;
+  gap: 24px !important;
+}
+
+.contact-admin-hero::after,
+.admin-messages-hero::after {
+  content: "✉️" !important;
+  position: absolute !important;
+  right: 34px !important;
+  bottom: 14px !important;
+  font-size: 94px !important;
+  opacity: 0.13 !important;
+  pointer-events: none !important;
+}
+
+.contact-admin-hero > div,
+.admin-messages-hero > div,
+.admin-messages-hero button {
+  position: relative !important;
+  z-index: 1 !important;
+}
+
+.contact-admin-hero h1,
+.admin-messages-hero h1 {
+  margin: 8px 0 10px !important;
+  color: #ffffff !important;
+  font-size: 38px !important;
+  font-weight: 950 !important;
+  letter-spacing: -0.045em !important;
+  text-shadow: 0 3px 14px rgba(0, 0, 0, 0.35) !important;
+}
+
+.contact-admin-hero p,
+.admin-messages-hero p {
+  max-width: 780px !important;
+  margin: 0 !important;
+  color: #e0f2fe !important;
+  font-size: 15px !important;
+  font-weight: 750 !important;
+  line-height: 1.75 !important;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.28) !important;
+}
+
+.contact-admin-hero .patient-profile-kicker,
+.admin-messages-hero .patient-profile-kicker {
+  display: inline-flex !important;
+  margin-bottom: 10px !important;
+  padding: 8px 12px !important;
+  border-radius: 999px !important;
+  background: rgba(255, 255, 255, 0.16) !important;
+  color: #dbeafe !important;
+  border: 1px solid rgba(255, 255, 255, 0.25) !important;
+  font-size: 12px !important;
+  font-weight: 950 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.08em !important;
+  text-shadow: none !important;
+}
+
+.admin-messages-hero .secondary-btn {
+  background: rgba(255, 255, 255, 0.16) !important;
+  border: 1px solid rgba(255, 255, 255, 0.3) !important;
+  color: #ffffff !important;
+  backdrop-filter: blur(12px) !important;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.22) !important;
+}
+
+/* ---------- Main cards ---------- */
+
+.contact-admin-card,
+.my-sent-messages-card,
+.admin-message-filter-card,
+.admin-message-card,
+.empty-driver-bookings {
+  background: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 28px !important;
+  box-shadow: 0 18px 45px rgba(2, 6, 23, 0.18) !important;
+  color: #0f172a !important;
+  text-shadow: none !important;
+}
+
+.contact-admin-card,
+.my-sent-messages-card,
+.admin-message-filter-card {
+  padding: 26px !important;
+}
+
+.contact-admin-card h2,
+.my-sent-messages-card h2,
+.admin-message-filter-card h2,
+.admin-message-card h2,
+.empty-driver-bookings h2 {
+  margin: 0 0 10px !important;
+  color: #0f172a !important;
+  font-size: 25px !important;
+  font-weight: 950 !important;
+  letter-spacing: -0.035em !important;
+  text-shadow: none !important;
+}
+
+.contact-admin-card p,
+.my-sent-messages-card p,
+.admin-message-filter-card p,
+.admin-message-card p,
+.empty-driver-bookings p {
+  color: #64748b !important;
+  font-weight: 700 !important;
+  line-height: 1.65 !important;
+  text-shadow: none !important;
+}
+
+/* ---------- Contact Admin: user details grid ---------- */
+
+.contact-admin-user-grid {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 14px !important;
+  margin: 18px 0 22px !important;
+}
+
+.contact-admin-user-grid > div {
+  min-height: 92px !important;
+  padding: 16px !important;
+  border-radius: 20px !important;
+  background: #f8fafc !important;
+  border: 1px solid #e2e8f0 !important;
+  border-left: 5px solid #2563eb !important;
+}
+
+.contact-admin-user-grid span,
+.admin-message-details-grid span,
+.admin-message-summary-grid span,
+.sent-message-meta span,
+.admin-message-body span {
+  display: block !important;
+  margin-bottom: 8px !important;
+  color: #64748b !important;
+  font-size: 11px !important;
+  font-weight: 950 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.08em !important;
+}
+
+.contact-admin-user-grid b,
+.admin-message-details-grid b,
+.admin-message-summary-grid b,
+.sent-message-meta b {
+  color: #0f172a !important;
+  font-size: 15px !important;
+  font-weight: 900 !important;
+  word-break: break-word !important;
+}
+
+/* ---------- Contact Admin form ---------- */
+
+.contact-admin-form {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 18px !important;
+}
+
+.contact-admin-form .full-width {
+  grid-column: 1 / -1 !important;
+}
+
+.contact-admin-form label,
+.admin-message-filter-card label {
+  display: block !important;
+  margin-bottom: 8px !important;
+  color: #334155 !important;
+  font-size: 12px !important;
+  font-weight: 950 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.07em !important;
+}
+
+.contact-admin-form input,
+.contact-admin-form textarea,
+.admin-message-filter-card input,
+.admin-message-filter-card select {
+  width: 100% !important;
+  min-height: 48px !important;
+  padding: 13px 15px !important;
+  border-radius: 16px !important;
+  border: 1px solid #cbd5e1 !important;
+  background: #f8fafc !important;
+  color: #0f172a !important;
+  outline: none !important;
+  font-size: 14px !important;
+  font-weight: 650 !important;
+  transition: 0.22s ease !important;
+}
+
+.contact-admin-form textarea {
+  min-height: 120px !important;
+  resize: vertical !important;
+}
+
+.contact-admin-form input:focus,
+.contact-admin-form textarea:focus,
+.admin-message-filter-card input:focus,
+.admin-message-filter-card select:focus {
+  background: #ffffff !important;
+  border-color: #2563eb !important;
+  box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.12) !important;
+}
+
+.contact-admin-actions {
+  display: flex !important;
+  gap: 12px !important;
+  flex-wrap: wrap !important;
+  padding-top: 14px !important;
+  border-top: 1px solid #e2e8f0 !important;
+}
+
+.contact-admin-actions button {
+  min-height: 48px !important;
+  border-radius: 15px !important;
+  font-weight: 950 !important;
+}
+
+/* ---------- My sent messages ---------- */
+
+.sent-messages-header {
+  display: flex !important;
+  justify-content: space-between !important;
+  align-items: flex-start !important;
+  gap: 18px !important;
+  margin-bottom: 18px !important;
+}
+
+.sent-message-list {
+  display: grid !important;
+  gap: 16px !important;
+}
+
+.sent-message-card {
+  padding: 20px !important;
+  border-radius: 22px !important;
+  background: #f8fafc !important;
+  border: 1px solid #e2e8f0 !important;
+  border-left: 6px solid #2563eb !important;
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.08) !important;
+}
+
+.sent-message-top {
+  display: flex !important;
+  justify-content: space-between !important;
+  align-items: flex-start !important;
+  gap: 14px !important;
+}
+
+.sent-message-top h3 {
+  margin: 10px 0 0 !important;
+  color: #0f172a !important;
+  font-size: 19px !important;
+  font-weight: 950 !important;
+  letter-spacing: -0.035em !important;
+}
+
+.sent-message-top small {
+  color: #64748b !important;
+  font-size: 12px !important;
+  font-weight: 850 !important;
+  white-space: nowrap !important;
+}
+
+.sent-message-card > p {
+  margin: 14px 0 !important;
+  color: #334155 !important;
+  font-size: 14px !important;
+  font-weight: 700 !important;
+  line-height: 1.7 !important;
+}
+
+.sent-message-meta {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 10px !important;
+  margin-top: 14px !important;
+}
+
+.sent-message-meta span {
+  padding: 12px !important;
+  border-radius: 16px !important;
+  background: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  color: #475569 !important;
+  font-size: 12px !important;
+  text-transform: none !important;
+  letter-spacing: normal !important;
+}
+
+.sent-message-admin-note {
+  margin-top: 14px !important;
+  padding: 14px !important;
+  border-radius: 16px !important;
+  background: #eff6ff !important;
+  border: 1px solid #bfdbfe !important;
+  color: #1e40af !important;
+  font-size: 13px !important;
+  font-weight: 800 !important;
+  line-height: 1.6 !important;
+}
+
+/* ---------- Admin Messages: summary cards ---------- */
+
+.admin-message-summary-grid {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 18px !important;
+  margin: 22px 0 !important;
+}
+
+.admin-message-summary-grid > div {
+  min-height: 118px !important;
+  padding: 22px !important;
+  border-radius: 24px !important;
+  background: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  border-left: 6px solid #2563eb !important;
+  box-shadow: 0 16px 40px rgba(2, 6, 23, 0.18) !important;
+}
+
+.admin-message-summary-grid > div:nth-child(2) {
+  border-left-color: #dc2626 !important;
+}
+
+.admin-message-summary-grid > div:nth-child(3) {
+  border-left-color: #f59e0b !important;
+}
+
+.admin-message-summary-grid > div:nth-child(4) {
+  border-left-color: #16a34a !important;
+}
+
+.admin-message-summary-grid b {
+  display: block !important;
+  font-size: 31px !important;
+  font-weight: 950 !important;
+  letter-spacing: -0.05em !important;
+}
+
+/* ---------- Admin message filter ---------- */
+
+.admin-message-filter-card .data-form {
+  display: grid !important;
+  grid-template-columns: 1fr 1fr 2fr auto !important;
+  gap: 16px !important;
+  align-items: end !important;
+}
+
+.admin-message-filter-card button {
+  min-height: 48px !important;
+  min-width: 120px !important;
+  border-radius: 15px !important;
+  background: linear-gradient(135deg, #2563eb, #1d4ed8) !important;
+  color: #ffffff !important;
+  font-weight: 950 !important;
+}
+
+/* ---------- Admin message cards ---------- */
+
+.admin-message-list {
+  display: grid !important;
+  gap: 22px !important;
+  margin-top: 24px !important;
+}
+
+.admin-message-card {
+  padding: 26px !important;
+  border-left: 7px solid #2563eb !important;
+}
+
+.admin-message-card-header {
+  display: flex !important;
+  justify-content: space-between !important;
+  align-items: flex-start !important;
+  gap: 18px !important;
+  padding-bottom: 18px !important;
+  margin-bottom: 18px !important;
+  border-bottom: 1px solid #e2e8f0 !important;
+}
+
+.admin-message-card-header h2 {
+  margin: 10px 0 6px !important;
+  color: #0f172a !important;
+  font-size: 25px !important;
+  font-weight: 950 !important;
+  letter-spacing: -0.04em !important;
+}
+
+.admin-message-card-header p {
+  margin: 0 !important;
+  color: #64748b !important;
+  font-size: 14px !important;
+  font-weight: 750 !important;
+}
+
+.admin-message-date {
+  color: #64748b !important;
+  font-size: 13px !important;
+  font-weight: 850 !important;
+  white-space: nowrap !important;
+}
+
+.admin-message-details-grid {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 14px !important;
+  margin: 18px 0 !important;
+}
+
+.admin-message-details-grid > div {
+  min-height: 86px !important;
+  padding: 15px !important;
+  border-radius: 18px !important;
+  background: #f8fafc !important;
+  border: 1px solid #e2e8f0 !important;
+}
+
+.admin-message-body {
+  margin: 18px 0 !important;
+  padding: 18px !important;
+  border-radius: 20px !important;
+  background: #f8fafc !important;
+  border: 1px solid #e2e8f0 !important;
+}
+
+.admin-message-body p {
+  margin: 0 !important;
+  color: #0f172a !important;
+  font-size: 15px !important;
+  font-weight: 750 !important;
+  line-height: 1.75 !important;
+}
+
+/* ---------- Admin message map ---------- */
+
+.admin-message-map-wrapper {
+  width: 100% !important;
+  height: 320px !important;
+  min-height: 320px !important;
+  margin: 18px 0 !important;
+  border-radius: 22px !important;
+  overflow: hidden !important;
+  border: 1px solid #cbd5e1 !important;
+  background: #e2e8f0 !important;
+  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.08) !important;
+}
+
+.admin-message-map,
+.admin-message-map-wrapper .leaflet-container {
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 320px !important;
+  z-index: 1 !important;
+  border-radius: 22px !important;
+}
+
+.admin-message-actions {
+  display: flex !important;
+  gap: 12px !important;
+  flex-wrap: wrap !important;
+  margin-top: 18px !important;
+  padding-top: 18px !important;
+  border-top: 1px solid #e2e8f0 !important;
+}
+
+.admin-message-actions button {
+  min-height: 46px !important;
+  border-radius: 15px !important;
+  font-weight: 950 !important;
+}
+
+/* ---------- Status badge colors for messages ---------- */
+
+.status-badge.new {
+  background: #fee2e2 !important;
+  color: #991b1b !important;
+}
+
+.status-badge.read {
+  background: #fef3c7 !important;
+  color: #92400e !important;
+}
+
+.status-badge.resolved {
+  background: #dcfce7 !important;
+  color: #166534 !important;
+}
+
+/* ---------- Ensure text inside these cards is not affected by page dark text-shadow ---------- */
+
+.contact-admin-card *,
+.my-sent-messages-card *,
+.admin-message-filter-card *,
+.admin-message-card *,
+.admin-message-summary-grid *,
+.sent-message-card * {
+  text-shadow: none !important;
+}
+
+/* ---------- Responsive ---------- */
+
+@media (max-width: 1180px) {
+  .contact-admin-user-grid,
+  .admin-message-summary-grid,
+  .admin-message-details-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  .admin-message-filter-card .data-form {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  .sent-message-meta {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+@media (max-width: 760px) {
+  .contact-admin-hero,
+  .admin-messages-hero,
+  .admin-message-card-header,
+  .sent-messages-header,
+  .sent-message-top {
+    flex-direction: column !important;
+    align-items: stretch !important;
+  }
+
+  .contact-admin-hero,
+  .admin-messages-hero {
+    padding: 24px !important;
+    border-radius: 24px !important;
+  }
+
+  .contact-admin-hero h1,
+  .admin-messages-hero h1 {
+    font-size: 29px !important;
+  }
+
+  .contact-admin-user-grid,
+  .admin-message-summary-grid,
+  .admin-message-details-grid,
+  .admin-message-filter-card .data-form,
+  .contact-admin-form {
+    grid-template-columns: 1fr !important;
+  }
+
+  .contact-admin-actions,
+  .admin-message-actions {
+    flex-direction: column !important;
+    align-items: stretch !important;
+  }
+
+  .contact-admin-actions button,
+  .admin-message-actions button,
+  .admin-message-filter-card button {
+    width: 100% !important;
+  }
+
+  .admin-message-date,
+  .sent-message-top small {
+    white-space: normal !important;
+  }
+
+  .admin-message-map-wrapper,
+  .admin-message-map,
+  .admin-message-map-wrapper .leaflet-container {
+    height: 280px !important;
+    min-height: 280px !important;
+  }
+}
+
+/* =========================================================
+   LOGIN PAGE FINAL PREMIUM UI FIX
+   Paste this at the VERY BOTTOM of src/index.css
+   Fixes login card fitting, visibility, forgot password layout,
+   and gives a more official/professional UI.
+========================================================= */
+
+/* ---------- Login background ---------- */
+
+.login-page {
+  position: relative !important;
+  min-height: 100vh !important;
+  width: 100% !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 28px !important;
+  overflow: hidden !important;
+  background:
+    radial-gradient(circle at 12% 18%, rgba(37, 99, 235, 0.38), transparent 30%),
+    radial-gradient(circle at 86% 12%, rgba(22, 163, 74, 0.24), transparent 28%),
+    radial-gradient(circle at 72% 88%, rgba(220, 38, 38, 0.15), transparent 28%),
+    linear-gradient(135deg, #020617 0%, #071b3a 52%, #0f172a 100%) !important;
+}
+
+.login-page::before {
+  content: "" !important;
+  position: absolute !important;
+  inset: 0 !important;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px) !important;
+  background-size: 46px 46px !important;
+  opacity: 0.8 !important;
+  pointer-events: none !important;
+}
+
+.login-page::after {
+  content: "🚑" !important;
+  position: absolute !important;
+  right: 7% !important;
+  bottom: 7% !important;
+  font-size: 170px !important;
+  opacity: 0.07 !important;
+  filter: drop-shadow(0 24px 60px rgba(255, 255, 255, 0.12)) !important;
+  pointer-events: none !important;
+}
+
+/* ---------- Main login card ---------- */
+
+.login-card {
+  position: relative !important;
+  z-index: 2 !important;
+  width: min(460px, 100%) !important;
+  max-height: calc(100vh - 56px) !important;
+  overflow-y: auto !important;
+  padding: 34px !important;
+  border-radius: 32px !important;
+  background: rgba(255, 255, 255, 0.96) !important;
+  border: 1px solid rgba(255, 255, 255, 0.52) !important;
+  box-shadow:
+    0 30px 90px rgba(0, 0, 0, 0.34),
+    inset 0 1px 0 rgba(255, 255, 255, 0.8) !important;
+  backdrop-filter: blur(22px) !important;
+  color: #0f172a !important;
+  text-shadow: none !important;
+}
+
+/* Emergency top mark */
+.login-card::before {
+  content: "Emergency Access Portal" !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  margin: 0 auto 16px !important;
+  padding: 8px 13px !important;
+  border-radius: 999px !important;
+  background: linear-gradient(135deg, #fee2e2, #eff6ff) !important;
+  color: #1e40af !important;
+  border: 1px solid #bfdbfe !important;
+  font-size: 12px !important;
+  font-weight: 950 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.08em !important;
+}
+
+.login-card h1 {
+  margin: 0 !important;
+  color: #020617 !important;
+  text-align: center !important;
+  font-size: 31px !important;
+  line-height: 1.08 !important;
+  font-weight: 950 !important;
+  letter-spacing: -0.055em !important;
+  text-shadow: none !important;
+}
+
+.login-card > p {
+  margin: 10px auto 24px !important;
+  max-width: 340px !important;
+  color: #475569 !important;
+  text-align: center !important;
+  font-size: 14px !important;
+  font-weight: 750 !important;
+  line-height: 1.55 !important;
+  text-shadow: none !important;
+}
+
+/* ---------- Form controls ---------- */
+
+.login-card form {
+  width: 100% !important;
+}
+
+.login-card label,
+.forgot-password-card label {
+  display: block !important;
+  margin: 15px 0 8px !important;
+  color: #334155 !important;
+  font-size: 12px !important;
+  font-weight: 950 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.075em !important;
+  text-shadow: none !important;
+}
+
+.login-card input,
+.forgot-password-card input {
+  width: 100% !important;
+  min-height: 50px !important;
+  padding: 13px 16px !important;
+  border-radius: 16px !important;
+  border: 1px solid #cbd5e1 !important;
+  background: #f8fafc !important;
+  color: #020617 !important;
+  outline: none !important;
+  font-size: 15px !important;
+  font-weight: 700 !important;
+  transition: 0.22s ease !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75) !important;
+}
+
+.login-card input::placeholder,
+.forgot-password-card input::placeholder {
+  color: #94a3b8 !important;
+  font-weight: 650 !important;
+}
+
+.login-card input:focus,
+.forgot-password-card input:focus {
+  background: #ffffff !important;
+  border-color: #2563eb !important;
+  box-shadow:
+    0 0 0 4px rgba(37, 99, 235, 0.13),
+    inset 0 1px 0 rgba(255, 255, 255, 0.75) !important;
+}
+
+/* ---------- Buttons ---------- */
+
+.login-card button,
+.forgot-password-card button {
+  min-height: 50px !important;
+  border-radius: 16px !important;
+  font-size: 15px !important;
+  font-weight: 950 !important;
+  letter-spacing: -0.01em !important;
+}
+
+.login-card form > button[type="submit"],
+.forgot-password-card form > button[type="submit"] {
+  width: 100% !important;
+  margin-top: 22px !important;
+  background: linear-gradient(135deg, #2563eb, #1d4ed8) !important;
+  color: #ffffff !important;
+  box-shadow: 0 16px 30px rgba(37, 99, 235, 0.28) !important;
+}
+
+.login-card form > button[type="submit"]:hover,
+.forgot-password-card form > button[type="submit"]:hover {
+  box-shadow: 0 20px 42px rgba(37, 99, 235, 0.34) !important;
+}
+
+.login-card .secondary-btn,
+.forgot-password-card .secondary-btn {
+  background: linear-gradient(135deg, #475569, #334155) !important;
+  color: #ffffff !important;
+  border: none !important;
+  box-shadow: 0 12px 24px rgba(51, 65, 85, 0.24) !important;
+}
+
+/* Forgot password link should not look like a giant button */
+.forgot-password-link-box {
+  margin: 12px 0 0 !important;
+  text-align: right !important;
+}
+
+.forgot-password-link {
+  width: auto !important;
+  min-height: auto !important;
+  margin: 0 !important;
+  padding: 7px 0 !important;
+  background: transparent !important;
+  color: #2563eb !important;
+  border: none !important;
+  box-shadow: none !important;
+  font-size: 14px !important;
+  font-weight: 950 !important;
+}
+
+.forgot-password-link:hover {
+  color: #1d4ed8 !important;
+  text-decoration: underline !important;
+  transform: none !important;
+}
+
+/* ---------- Helper/info cards ---------- */
+
+.login-helper-box,
+.login-info-box,
+.forgot-password-header,
+.forgot-password-footer {
+  width: 100% !important;
+  margin-top: 18px !important;
+  padding: 16px !important;
+  border-radius: 20px !important;
+  background: linear-gradient(135deg, #f8fafc, #ffffff) !important;
+  border: 1px solid #e2e8f0 !important;
+  color: #0f172a !important;
+  text-align: center !important;
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.06) !important;
+}
+
+.login-helper-box {
+  border-left: 5px solid #16a34a !important;
+}
+
+.login-info-box {
+  border-left: 5px solid #2563eb !important;
+}
+
+.login-helper-box p,
+.login-info-box p,
+.forgot-password-header p {
+  margin: 0 0 12px !important;
+  color: #475569 !important;
+  font-size: 14px !important;
+  font-weight: 700 !important;
+  line-height: 1.65 !important;
+  text-shadow: none !important;
+}
+
+.login-info-box p {
+  margin-bottom: 0 !important;
+}
+
+.login-helper-box .secondary-btn {
+  width: 100% !important;
+  margin-top: 2px !important;
+  background: linear-gradient(135deg, #16a34a, #15803d) !important;
+  color: #ffffff !important;
+  box-shadow: 0 14px 26px rgba(22, 163, 74, 0.24) !important;
+}
+
+/* ---------- Forgot password inner card ---------- */
+
+.forgot-password-card {
+  width: 100% !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  color: #0f172a !important;
+}
+
+.forgot-password-header {
+  margin-top: 0 !important;
+  text-align: left !important;
+  border-left: 5px solid #2563eb !important;
+}
+
+.forgot-password-header h2 {
+  margin: 0 0 8px !important;
+  color: #020617 !important;
+  font-size: 24px !important;
+  font-weight: 950 !important;
+  letter-spacing: -0.04em !important;
+}
+
+.forgot-password-footer {
+  padding: 0 !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+.forgot-password-footer .secondary-btn {
+  width: 100% !important;
+}
+
+/* Resend OTP button spacing */
+.forgot-password-card form .secondary-btn {
+  width: 100% !important;
+  margin-top: 10px !important;
+}
+
+/* ---------- Messages inside login ---------- */
+
+.login-card .success-box,
+.login-card .error-box {
+  margin: 16px 0 0 !important;
+  padding: 13px 15px !important;
+  border-radius: 16px !important;
+  font-size: 14px !important;
+  font-weight: 850 !important;
+  line-height: 1.55 !important;
+  text-align: left !important;
+}
+
+.login-card .success-box {
+  background: linear-gradient(135deg, #dcfce7, #ecfdf5) !important;
+  color: #166534 !important;
+  border: 1px solid #86efac !important;
+}
+
+.login-card .error-box {
+  background: linear-gradient(135deg, #fee2e2, #fff1f2) !important;
+  color: #991b1b !important;
+  border: 1px solid #fecaca !important;
+}
+
+/* ---------- Remove bad inherited text shadow/colors ---------- */
+
+.login-card *,
+.forgot-password-card * {
+  text-shadow: none !important;
+}
+
+/* ---------- Better scrollbar inside login card ---------- */
+
+.login-card::-webkit-scrollbar {
+  width: 7px !important;
+}
+
+.login-card::-webkit-scrollbar-track {
+  background: transparent !important;
+}
+
+.login-card::-webkit-scrollbar-thumb {
+  background: #cbd5e1 !important;
+  border-radius: 999px !important;
+}
+
+.login-card::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8 !important;
+}
+
+/* ---------- Responsive ---------- */
+
+@media (max-width: 760px) {
+  .login-page {
+    align-items: flex-start !important;
+    padding: 18px !important;
+    overflow-y: auto !important;
+  }
+
+  .login-page::after {
+    font-size: 110px !important;
+    right: 3% !important;
+    bottom: 4% !important;
+  }
+
+  .login-card {
+    width: 100% !important;
+    max-height: none !important;
+    padding: 24px !important;
+    border-radius: 26px !important;
+  }
+
+  .login-card h1 {
+    font-size: 26px !important;
+  }
+
+  .login-card > p {
+    font-size: 13px !important;
+  }
+
+  .login-card input,
+  .forgot-password-card input,
+  .login-card button,
+  .forgot-password-card button {
+    min-height: 48px !important;
+  }
+}
+
+@media (max-width: 420px) {
+  .login-page {
+    padding: 12px !important;
+  }
+
+  .login-card {
+    padding: 20px !important;
+    border-radius: 22px !important;
+  }
+
+  .login-card h1 {
+    font-size: 24px !important;
+  }
+
+  .login-card::before {
+    font-size: 11px !important;
+    padding: 7px 10px !important;
+  }
+}
