@@ -4614,3 +4614,607 @@ img.patient-profile-table-photo,
     padding: 7px 10px !important;
   }
 }
+/* =========================================================
+   FINAL MOBILE RESPONSIVE FIX - SMART AMBULANCE SYSTEM
+   Paste this at the VERY BOTTOM of src/index.css
+   Then commit and push. Vercel will redeploy.
+========================================================= */
+
+html, body, #root {
+  width: 100% !important;
+  max-width: 100% !important;
+  min-height: 100% !important;
+  overflow-x: hidden !important;
+}
+
+@media (max-width: 900px) {
+  body {
+    overflow-x: hidden !important;
+  }
+
+  .app-body {
+    display: block !important;
+    width: 100% !important;
+    min-height: auto !important;
+  }
+
+  .main-content {
+    display: block !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow-x: hidden !important;
+  }
+
+  .page {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    padding: 14px !important;
+    overflow-x: hidden !important;
+  }
+
+  .navbar {
+    position: sticky !important;
+    top: 0 !important;
+    width: 100% !important;
+    min-height: auto !important;
+    padding: 10px 12px !important;
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 8px !important;
+  }
+
+  .navbar h2 {
+    font-size: 16px !important;
+    line-height: 1.2 !important;
+    white-space: normal !important;
+  }
+
+  .navbar p {
+    font-size: 11px !important;
+    line-height: 1.3 !important;
+  }
+
+  .navbar-right {
+    width: 100% !important;
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    gap: 8px !important;
+    flex-wrap: nowrap !important;
+  }
+
+  .navbar-right span {
+    font-size: 12px !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+  }
+
+  .navbar-right button {
+    padding: 8px 10px !important;
+    min-height: 34px !important;
+    font-size: 12px !important;
+    flex: 0 0 auto !important;
+  }
+
+  .notification-button {
+    min-height: 34px !important;
+    width: 38px !important;
+    padding: 6px !important;
+    font-size: 15px !important;
+  }
+
+  .sidebar {
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 900 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    height: auto !important;
+    min-height: auto !important;
+    flex: none !important;
+    display: block !important;
+    padding: 10px 10px 12px !important;
+    background: rgba(2, 6, 23, 0.96) !important;
+    border-right: none !important;
+    border-bottom: 1px solid rgba(255,255,255,0.16) !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    white-space: nowrap !important;
+    -webkit-overflow-scrolling: touch !important;
+  }
+
+  .sidebar h3 {
+    display: none !important;
+  }
+
+  .sidebar-main-menu,
+  .sidebar-bottom-menu {
+    display: inline-flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    gap: 8px !important;
+    width: max-content !important;
+    min-width: max-content !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+  }
+
+  .sidebar-bottom-menu {
+    margin-left: 8px !important;
+  }
+
+  .sidebar a,
+  .sidebar-dropdown-btn {
+    display: inline-flex !important;
+    width: auto !important;
+    min-width: max-content !important;
+    max-width: none !important;
+    height: 42px !important;
+    min-height: 42px !important;
+    padding: 10px 16px !important;
+    border-radius: 16px !important;
+    font-size: 14px !important;
+    line-height: 1 !important;
+    white-space: nowrap !important;
+    flex: 0 0 auto !important;
+  }
+
+  .sidebar a:hover,
+  .sidebar-dropdown-btn:hover {
+    transform: none !important;
+  }
+
+  .sidebar-dropdown {
+    display: inline-flex !important;
+    position: relative !important;
+    flex: 0 0 auto !important;
+  }
+
+  .sidebar-submenu {
+    position: absolute !important;
+    top: 48px !important;
+    left: 0 !important;
+    z-index: 2000 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 6px !important;
+    min-width: 190px !important;
+    padding: 10px !important;
+    border-radius: 18px !important;
+    background: #020617 !important;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.35) !important;
+  }
+
+  .sidebar::-webkit-scrollbar {
+    height: 4px !important;
+  }
+}
+
+@media (max-width: 760px) {
+  .page > h1 {
+    font-size: 26px !important;
+    line-height: 1.15 !important;
+    margin: 16px 0 8px !important;
+    color: #ffffff !important;
+    word-break: normal !important;
+  }
+
+  .page > p {
+    font-size: 13px !important;
+    line-height: 1.55 !important;
+    margin-bottom: 16px !important;
+    color: #dbeafe !important;
+  }
+
+  .dashboard-hero,
+  .driver-dashboard-hero,
+  .profile-hero,
+  .patient-profile-hero,
+  .public-profile-create-hero,
+  .public-hospitals-hero,
+  .public-booking-hero,
+  .driver-bookings-hero,
+  .contact-admin-hero,
+  .admin-messages-hero,
+  .police-dashboard-hero {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    display: block !important;
+    padding: 22px !important;
+    margin: 14px 0 18px !important;
+    border-radius: 24px !important;
+    overflow: hidden !important;
+  }
+
+  .dashboard-hero h1,
+  .driver-dashboard-hero h1,
+  .profile-hero h1,
+  .profile-hero h2,
+  .patient-profile-hero h1,
+  .public-profile-create-hero h1,
+  .public-hospitals-hero h1,
+  .public-booking-hero h1,
+  .driver-bookings-hero h1,
+  .contact-admin-hero h1,
+  .admin-messages-hero h1,
+  .police-dashboard-hero h1 {
+    width: 100% !important;
+    max-width: 100% !important;
+    font-size: 27px !important;
+    line-height: 1.18 !important;
+    margin: 8px 0 10px !important;
+    color: #ffffff !important;
+    white-space: normal !important;
+    word-break: normal !important;
+    overflow-wrap: break-word !important;
+  }
+
+  .dashboard-hero p,
+  .driver-dashboard-hero p,
+  .profile-hero p,
+  .patient-profile-hero p,
+  .public-profile-create-hero p,
+  .public-hospitals-hero p,
+  .public-booking-hero p,
+  .driver-bookings-hero p,
+  .contact-admin-hero p,
+  .admin-messages-hero p,
+  .police-dashboard-hero p {
+    width: 100% !important;
+    max-width: 100% !important;
+    font-size: 13px !important;
+    line-height: 1.6 !important;
+    color: #e2e8f0 !important;
+    white-space: normal !important;
+    overflow-wrap: break-word !important;
+  }
+
+  .dashboard-grid,
+  .advanced-dashboard-grid,
+  .card-grid,
+  .report-grid,
+  .hospital-stats-grid,
+  .police-stats-grid,
+  .map-summary-grid,
+  .route-info-grid,
+  .booking-summary-grid,
+  .public-hospital-summary-grid,
+  .public-profile-status-grid,
+  .admin-message-summary-grid,
+  .verification-review-summary,
+  .driver-booking-grid,
+  .driver-verification-grid,
+  .police-alert-grid,
+  .dashboard-two-column,
+  .profile-grid,
+  .role-profile-grid,
+  .duty-status-grid,
+  .public-profile-details-grid,
+  .contact-admin-user-grid,
+  .admin-message-details-grid,
+  .sent-message-meta,
+  .driver-booking-details-grid,
+  .public-booking-result-grid,
+  .public-booking-control-card,
+  .public-hospital-filter-grid,
+  .data-form,
+  .contact-admin-form,
+  .change-password-form,
+  .bulk-upload-grid,
+  .hospital-bulk-upload,
+  .hospital-map-tools,
+  .patient-filter-card .bulk-upload-grid {
+    width: 100% !important;
+    max-width: 100% !important;
+    display: grid !important;
+    grid-template-columns: 1fr !important;
+    gap: 14px !important;
+  }
+
+  .dashboard-card,
+  .form-card,
+  .table-card,
+  .profile-card,
+  .report-card,
+  .hospital-stat-card,
+  .police-stat-card,
+  .map-summary-card,
+  .route-info-card,
+  .booking-summary-card,
+  .public-hospital-summary-card,
+  .public-profile-status-card,
+  .driver-booking-card,
+  .driver-verification-card,
+  .admin-message-card,
+  .sent-message-card,
+  .contact-admin-card,
+  .my-sent-messages-card,
+  .admin-message-filter-card,
+  .public-booking-control-card,
+  .public-booking-map-card,
+  .public-hospitals-map-card,
+  .public-patient-create-card,
+  .public-profile-main-card,
+  .public-profile-summary-card,
+  .missing-profile-card,
+  .otp-verification-card {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    padding: 18px !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    border-radius: 22px !important;
+    overflow: hidden !important;
+  }
+
+  .dashboard-card h3,
+  .report-card h3,
+  .hospital-stat-card h3,
+  .police-stat-card h3,
+  .map-summary-card h3,
+  .route-info-card h3 {
+    font-size: 12px !important;
+    line-height: 1.35 !important;
+    white-space: normal !important;
+  }
+
+  .dashboard-card p,
+  .report-card p,
+  .hospital-stat-card p,
+  .police-stat-card p,
+  .map-summary-card p,
+  .route-info-card p {
+    font-size: 30px !important;
+    line-height: 1.1 !important;
+  }
+
+  input,
+  select,
+  textarea,
+  .data-form input,
+  .data-form select,
+  .data-form textarea {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    font-size: 14px !important;
+  }
+
+  .full-width {
+    grid-column: auto !important;
+  }
+
+  button,
+  .secondary-btn,
+  .live-btn,
+  .danger-btn,
+  .edit-btn,
+  .export-btn,
+  .data-form button,
+  .form-card button,
+  .table-card button {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-height: 44px !important;
+    font-size: 14px !important;
+  }
+
+  .form-actions,
+  .action-buttons,
+  .telemetry-actions,
+  .dashboard-action-row,
+  .dashboard-hero-actions,
+  .driver-booking-actions,
+  .public-booking-actions,
+  .contact-admin-actions,
+  .admin-message-actions,
+  .change-password-actions,
+  .patients-tab-actions,
+  .hospital-bulk-actions {
+    display: grid !important;
+    grid-template-columns: 1fr !important;
+    width: 100% !important;
+    gap: 10px !important;
+  }
+
+  .table-card {
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+  }
+
+  table {
+    min-width: 780px !important;
+  }
+
+  th, td {
+    font-size: 12px !important;
+    padding: 11px 12px !important;
+  }
+
+  .main-map,
+  .map-card,
+  .public-map-wrapper,
+  .public-map,
+  .public-map-wrapper .leaflet-container,
+  .public-booking-map-wrapper,
+  .public-booking-map,
+  .public-booking-map-wrapper .leaflet-container,
+  .public-hospitals-map-wrapper,
+  .public-hospitals-leaflet-map,
+  .public-hospitals-map-wrapper .leaflet-container,
+  .hospital-map-wrapper,
+  .hospital-picker-map,
+  .hospital-map-wrapper .leaflet-container,
+  .driver-booking-map-wrapper,
+  .driver-booking-map,
+  .driver-booking-map-wrapper .leaflet-container,
+  .admin-message-map-wrapper,
+  .admin-message-map,
+  .admin-message-map-wrapper .leaflet-container {
+    width: 100% !important;
+    height: 340px !important;
+    min-height: 340px !important;
+    max-height: 340px !important;
+    border-radius: 20px !important;
+  }
+
+  .patient-live-map-box,
+  .patient-live-map,
+  .patient-live-map-box .leaflet-container {
+    width: 100% !important;
+    height: 270px !important;
+    min-height: 270px !important;
+  }
+
+  .driver-review-video,
+  .driver-review-video video,
+  .driver-verification-card video {
+    width: 100% !important;
+    height: 260px !important;
+    max-height: 260px !important;
+  }
+
+  .public-profile-main-card {
+    display: grid !important;
+    grid-template-columns: 1fr !important;
+  }
+
+  .public-profile-photo-preview,
+  .public-profile-photo-placeholder {
+    justify-self: start !important;
+    width: 120px !important;
+    height: 120px !important;
+  }
+
+  .profile-status-group {
+    width: 100% !important;
+    align-items: stretch !important;
+    margin-left: 0 !important;
+    margin-top: 14px !important;
+  }
+
+  .profile-avatar,
+  .profile-photo-avatar {
+    width: 74px !important;
+    height: 74px !important;
+    flex-basis: 74px !important;
+  }
+}
+
+@media (max-width: 430px) {
+  .page {
+    padding: 10px !important;
+  }
+
+  .sidebar {
+    padding: 8px !important;
+  }
+
+  .sidebar a,
+  .sidebar-dropdown-btn {
+    height: 38px !important;
+    min-height: 38px !important;
+    padding: 9px 13px !important;
+    font-size: 13px !important;
+    border-radius: 14px !important;
+  }
+
+  .dashboard-hero,
+  .driver-dashboard-hero,
+  .profile-hero,
+  .patient-profile-hero,
+  .public-profile-create-hero,
+  .public-hospitals-hero,
+  .public-booking-hero,
+  .driver-bookings-hero,
+  .contact-admin-hero,
+  .admin-messages-hero,
+  .police-dashboard-hero {
+    padding: 18px !important;
+    border-radius: 22px !important;
+  }
+
+  .dashboard-hero h1,
+  .driver-dashboard-hero h1,
+  .profile-hero h1,
+  .profile-hero h2,
+  .patient-profile-hero h1,
+  .public-profile-create-hero h1,
+  .public-hospitals-hero h1,
+  .public-booking-hero h1,
+  .driver-bookings-hero h1,
+  .contact-admin-hero h1,
+  .admin-messages-hero h1,
+  .police-dashboard-hero h1 {
+    font-size: 24px !important;
+  }
+
+  .dashboard-card,
+  .form-card,
+  .table-card,
+  .profile-card,
+  .report-card,
+  .driver-booking-card,
+  .driver-verification-card,
+  .admin-message-card,
+  .sent-message-card,
+  .contact-admin-card,
+  .my-sent-messages-card,
+  .admin-message-filter-card {
+    padding: 15px !important;
+    border-radius: 20px !important;
+  }
+
+  .dashboard-card p,
+  .report-card p,
+  .hospital-stat-card p,
+  .police-stat-card p {
+    font-size: 27px !important;
+  }
+
+  .main-map,
+  .map-card,
+  .public-map-wrapper,
+  .public-map,
+  .public-booking-map-wrapper,
+  .public-booking-map,
+  .public-hospitals-map-wrapper,
+  .public-hospitals-leaflet-map,
+  .hospital-map-wrapper,
+  .hospital-picker-map,
+  .driver-booking-map-wrapper,
+  .driver-booking-map,
+  .admin-message-map-wrapper,
+  .admin-message-map {
+    height: 300px !important;
+    min-height: 300px !important;
+  }
+}
+
+@media (min-width: 901px) {
+  .app-body {
+    display: flex !important;
+  }
+
+  .sidebar {
+    width: 265px !important;
+    min-width: 265px !important;
+    flex: 0 0 265px !important;
+  }
+
+  .main-content {
+    flex: 1 1 auto !important;
+    width: auto !important;
+    min-width: 0 !important;
+  }
+}
