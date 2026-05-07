@@ -573,25 +573,37 @@ class DriverDutyStartView(APIView):
             ]
         )
 
-        try:
-            from apps.ambulances.models import Ambulance
+        from apps.ambulances.models import Ambulance
 
-            ambulance = Ambulance.objects.filter(driver=user).first()
+        ambulance = Ambulance.objects.filter(driver=user).first()
 
-            if ambulance:
-                ambulance.current_lat = lat_float
-                ambulance.current_lng = lng_float
-                ambulance.status = Ambulance.STATUS_AVAILABLE
-                ambulance.save(
-                    update_fields=[
-                        "current_lat",
-                        "current_lng",
-                        "status",
-                        "updated_at",
-                    ]
-                )
-        except Exception:
-            pass
+        if not ambulance:
+            return Response(
+                {
+                    "detail": (
+                        "You are now on duty, but no ambulance is assigned to this driver. "
+                        "Please assign ambulance to this driver from admin."
+                    )
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        ambulance.current_lat = lat_float
+        ambulance.current_lng = lng_float
+        ambulance.status = Ambulance.STATUS_AVAILABLE
+        ambulance.last_ping_at = now
+        ambulance.save(
+            update_fields=[
+                "current_lat",
+                "current_lng",
+                "status",
+                "last_ping_at",
+                "updated_at",
+            ]
+        )
+
+        ambulance.refresh_from_db()
+        user.refresh_from_db()
 
         serializer = UserProfileSerializer(
             user,
@@ -601,6 +613,8 @@ class DriverDutyStartView(APIView):
         return Response(
             {
                 "message": "You are now on duty. Assigned ambulance is now available.",
+                "ambulance_status": ambulance.status,
+                "ambulance_vehicle_number": ambulance.vehicle_number,
                 "user": serializer.data,
             },
             status=status.HTTP_200_OK,
@@ -658,29 +672,39 @@ class DriverDutyLocationView(APIView):
             ]
         )
 
-        try:
-            from apps.ambulances.models import Ambulance
+        from apps.ambulances.models import Ambulance
 
-            ambulance = Ambulance.objects.filter(driver=user).first()
+        ambulance = Ambulance.objects.filter(driver=user).first()
 
-            if ambulance:
-                ambulance.current_lat = lat_float
-                ambulance.current_lng = lng_float
+        if not ambulance:
+            return Response(
+                {
+                    "detail": (
+                        "Duty location updated, but no ambulance is assigned to this driver."
+                    )
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
-                update_fields = [
-                    "current_lat",
-                    "current_lng",
-                    "updated_at",
-                ]
+        ambulance.current_lat = lat_float
+        ambulance.current_lng = lng_float
+        ambulance.last_ping_at = now
 
-                if ambulance.status == Ambulance.STATUS_OFFLINE:
-                    ambulance.status = Ambulance.STATUS_AVAILABLE
-                    update_fields.append("status")
+        if ambulance.status == Ambulance.STATUS_OFFLINE:
+            ambulance.status = Ambulance.STATUS_AVAILABLE
 
-                ambulance.save(update_fields=update_fields)
+        ambulance.save(
+            update_fields=[
+                "current_lat",
+                "current_lng",
+                "last_ping_at",
+                "status",
+                "updated_at",
+            ]
+        )
 
-        except Exception:
-            pass
+        ambulance.refresh_from_db()
+        user.refresh_from_db()
 
         serializer = UserProfileSerializer(
             user,
@@ -693,6 +717,8 @@ class DriverDutyLocationView(APIView):
                 "lat": lat_float,
                 "lng": lng_float,
                 "recorded_at": now,
+                "ambulance_status": ambulance.status,
+                "ambulance_vehicle_number": ambulance.vehicle_number,
                 "user": serializer.data,
             },
             status=status.HTTP_200_OK,
