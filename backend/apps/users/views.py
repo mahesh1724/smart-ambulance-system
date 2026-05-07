@@ -581,10 +581,12 @@ class DriverDutyStartView(APIView):
             if ambulance:
                 ambulance.current_lat = lat_float
                 ambulance.current_lng = lng_float
+                ambulance.status = Ambulance.STATUS_AVAILABLE
                 ambulance.save(
                     update_fields=[
                         "current_lat",
                         "current_lng",
+                        "status",
                         "updated_at",
                     ]
                 )
@@ -598,12 +600,11 @@ class DriverDutyStartView(APIView):
 
         return Response(
             {
-                "message": "You are now on duty. Location tracking started.",
+                "message": "You are now on duty. Assigned ambulance is now available.",
                 "user": serializer.data,
             },
             status=status.HTTP_200_OK,
         )
-
 
 class DriverDutyLocationView(APIView):
     permission_classes = [IsAuthenticated]
@@ -665,13 +666,19 @@ class DriverDutyLocationView(APIView):
             if ambulance:
                 ambulance.current_lat = lat_float
                 ambulance.current_lng = lng_float
-                ambulance.save(
-                    update_fields=[
-                        "current_lat",
-                        "current_lng",
-                        "updated_at",
-                    ]
-                )
+
+                update_fields = [
+                    "current_lat",
+                    "current_lng",
+                    "updated_at",
+                ]
+
+                if ambulance.status == Ambulance.STATUS_OFFLINE:
+                    ambulance.status = Ambulance.STATUS_AVAILABLE
+                    update_fields.append("status")
+
+                ambulance.save(update_fields=update_fields)
+
         except Exception:
             pass
 
