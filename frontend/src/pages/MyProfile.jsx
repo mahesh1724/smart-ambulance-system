@@ -689,14 +689,14 @@ function MyProfile() {
             ) : user?.full_name ? (
               user.full_name.charAt(0).toUpperCase()
             ) : (
-              user?.username?.charAt(0).toUpperCase()
+               user?.employee_code?.charAt(0).toUpperCase() || "U"
             )}
           </div>
 
           <div className="profile-hero-details">
             <div className="profile-role-icon">{getRoleIcon(role)}</div>
             <h2>{user?.full_name || "-"}</h2>
-            <p>@{user?.username}</p>
+           <p>Login ID: {user?.employee_code || "-"}</p>
 
             <span className={`status-badge ${role}`}>{getRoleLabel(role)}</span>
           </div>
@@ -853,15 +853,12 @@ function MyProfile() {
               <b>{user?.full_name || "-"}</b>
             </div>
 
-            <div className="profile-detail-row">
-              <span>Username</span>
-              <b>{user?.username || "-"}</b>
-            </div>
+            
 
             <div className="profile-detail-row">
-              <span>Employee / Patient ID</span>
-              <b>{user?.employee_code || user?.patient_id || "-"}</b>
-            </div>
+  <span>Login ID / Employee ID</span>
+  <b>{user?.employee_code || user?.patient_id || "-"}</b>
+</div>
 
             <div className="profile-detail-row">
               <span>Email</span>
@@ -1266,8 +1263,8 @@ function MyProfile() {
                   <span>Reviewed By</span>
                   <b>
                     {driverProfile?.face_verification_reviewed_by?.full_name ||
-                      driverProfile?.face_verification_reviewed_by?.username ||
-                      "-"}
+  driverProfile?.face_verification_reviewed_by?.employee_code ||
+  "-"}
                   </b>
                 </div>
 

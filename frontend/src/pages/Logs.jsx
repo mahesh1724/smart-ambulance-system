@@ -196,7 +196,7 @@ function Logs() {
                 <th>Entity Type</th>
                 <th>Action</th>
                 <th>Level</th>
-                <th>Actor</th>
+                <th>Actor / Login ID</th>
                 <th>IP Address</th>
                 <th>Details</th>
                 <th>Created At</th>
@@ -220,7 +220,7 @@ function Logs() {
                         {log.log_level}
                       </span>
                     </td>
-                    <td>{log.actor_name || log.actor_username || "-"}</td>
+                    <td>{log.actor_name || log.actor_employee_code || "-"}</td>
                     <td>{log.ip_address || "-"}</td>
                     <td>
                       {log.details_json

@@ -6,7 +6,6 @@ function Users() {
   const [users, setUsers] = useState([]);
 
   const [formData, setFormData] = useState({
-    username: "",
     password: "",
     full_name: "",
     email: "",
@@ -88,7 +87,6 @@ function Users() {
 
   const resetForm = () => {
     setFormData({
-      username: "",
       password: "",
       full_name: "",
       email: "",
@@ -112,7 +110,6 @@ function Users() {
 
   const buildPayload = () => {
     const payload = {
-      username: formData.username,
       password: formData.password,
       full_name: formData.full_name,
       email: formData.email || null,
@@ -139,7 +136,6 @@ function Users() {
   };
 
   const validateFrontend = () => {
-    if (!formData.username.trim()) return "Username is required.";
     if (!formData.password.trim()) return "Password is required.";
     if (!formData.full_name.trim()) return "Full name is required.";
 
@@ -209,13 +205,13 @@ function Users() {
 
       if (formData.role === "driver") {
         setMessage(
-          `Driver created successfully. Employee ID: ${
+          `Driver created successfully. Login ID / Employee ID: ${
             createdUser.employee_code || "-"
           }. Ambulance was automatically created and assigned.`
         );
       } else {
         setMessage(
-          `User created successfully. Employee ID: ${
+          `User created successfully. Login ID / Employee ID: ${
             createdUser.employee_code || "-"
           }.`
         );
@@ -340,7 +336,6 @@ function Users() {
       setBulkExporting(false);
     }
   };
-
 
   const sendUserLoginCredentials = async (roles = null) => {
     const roleText = roles?.length ? roles.join(", ") : "all users";
@@ -564,7 +559,7 @@ function Users() {
                       <li key={index}>
                         Row {item.row}:{" "}
                         <b>{item.employee_code || "Employee ID pending"}</b> -{" "}
-                        {item.full_name} ({item.username}) - {item.role}
+                        {item.full_name} - {item.role}
                         {item.temporary_password && (
                           <>
                             {" "}
@@ -599,20 +594,16 @@ function Users() {
           <h2>Create User</h2>
           <p>
             Create only Admin, Dispatcher, Ambulance Driver, and Traffic Police
-            from this page. Hospital Staff will be created with Hospital from
-            the Hospitals page.
+            from this page. Login ID will be auto-generated as Employee ID.
           </p>
 
           <form onSubmit={handleSubmit} className="data-form">
             <div>
-              <label>Username</label>
+              <label>Login ID / Employee ID</label>
               <input
                 type="text"
-                name="username"
-                value={formData.username}
-                onChange={handleChange}
-                placeholder="driver1"
-                required
+                value="Auto-generated after creation"
+                disabled
               />
             </div>
 
@@ -828,8 +819,7 @@ function Users() {
           <table>
             <thead>
               <tr>
-                <th>Employee ID</th>
-                <th>Username</th>
+                <th>Login ID / Employee ID</th>
                 <th>Full Name</th>
                 <th>Phone</th>
                 <th>Role</th>
@@ -846,7 +836,7 @@ function Users() {
             <tbody>
               {users.length === 0 ? (
                 <tr>
-                  <td colSpan="12" className="empty-cell">
+                  <td colSpan="11" className="empty-cell">
                     No users found.
                   </td>
                 </tr>
@@ -859,7 +849,6 @@ function Users() {
                       </span>
                     </td>
 
-                    <td>{user.username}</td>
                     <td>{user.full_name || "-"}</td>
                     <td>{user.phone || "-"}</td>
 

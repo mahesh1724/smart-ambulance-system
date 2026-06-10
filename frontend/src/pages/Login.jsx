@@ -59,9 +59,9 @@ function Login() {
     navigate("/public/profile");
   };
 
-  const handleEmployeeLogin = async (employeeOrUsername) => {
+  const handleEmployeeLogin = async (employeeId) => {
     const tokenResponse = await api.post("/auth/login/", {
-      username: employeeOrUsername.trim(),
+      username: employeeId.trim(),
       password,
     });
 
@@ -111,7 +111,7 @@ function Login() {
     const enteredLoginId = loginId.trim();
 
     if (!enteredLoginId) {
-      setError("Employee ID, Patient ID, or Username is required.");
+      setError("Employee ID, Patient ID, or Login ID is required.");
       setLoading(false);
       return;
     }
@@ -174,7 +174,7 @@ function Login() {
     const identifier = forgotIdentifier.trim();
 
     if (!identifier) {
-      setError("Employee ID / Username / Patient ID is required.");
+      setError("Employee ID / Patient ID / Login ID is required.");
       return;
     }
 
@@ -318,10 +318,10 @@ function Login() {
         {!showForgotPassword ? (
           <>
             <form onSubmit={handleLogin}>
-              <label>Employee ID / Patient ID / Username</label>
+              <label>Employee ID / Patient ID / Login ID</label>
               <input
                 type="text"
-                placeholder="Enter Username or ID"
+                placeholder="Example: ADM-0001, DRV-0001, POL-0001, PAT-0001"
                 value={loginId}
                 onChange={(e) => {
                   setLoginId(e.target.value);
@@ -380,8 +380,9 @@ function Login() {
 
             <div className="login-info-box">
               <p>
-                Employees can login using Employee ID or username. Public
-                patients can login using Patient ID like PAT-0001.
+                Employees can login using Employee ID like DRV-0001, POL-0001,
+                HOP-0001. Public patients can login using Patient ID like
+                PAT-0001.
               </p>
             </div>
           </>
@@ -400,10 +401,10 @@ function Login() {
 
             {forgotStep === 1 && (
               <form onSubmit={sendForgotPasswordOtp}>
-                <label>Employee ID / Patient ID / Username</label>
+                <label>Employee ID / Patient ID / Login ID</label>
                 <input
                   type="text"
-                  placeholder="Example: DRV-0001, username, PAT-0001"
+                  placeholder="Example: DRV-0001, POL-0001, PAT-0001"
                   value={forgotIdentifier}
                   onChange={(e) => {
                     setForgotIdentifier(e.target.value);

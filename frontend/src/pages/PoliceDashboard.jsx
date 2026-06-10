@@ -314,7 +314,7 @@ function PoliceDashboard() {
           <div>
             <h1>Police Dashboard</h1>
             <p>
-              Welcome, <b>{user?.full_name || user?.username}</b>
+              Welcome, <b>{user?.full_name || user?.employee_code || "User"}</b>
             </p>
 
             <div className="driver-dashboard-badges">

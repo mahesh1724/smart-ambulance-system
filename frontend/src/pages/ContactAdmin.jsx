@@ -17,13 +17,13 @@ function ContactAdmin() {
     }
 
     if (user) {
-      return {
-        user_type: user.is_superuser ? "admin" : user.role || "unknown",
-        user_identifier: user.employee_code || user.username || user.id || "",
-        full_name: user.full_name || user.username || "",
-        contact_number: user.phone || "",
-      };
-    }
+  return {
+    user_type: user.is_superuser ? "admin" : user.role || "unknown",
+    user_identifier: user.employee_code || user.id || "",
+    full_name: user.full_name || user.employee_code || "",
+    contact_number: user.phone || "",
+  };
+}
 
     return {
       user_type: "unknown",

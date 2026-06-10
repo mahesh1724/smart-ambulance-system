@@ -1,3 +1,4 @@
+import useActivityTracker from "../hooks/useActivityTracker";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import Layout from "../components/Layout";
@@ -7,6 +8,7 @@ function Trips() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
 
+  useActivityTracker("Emergency Trips", "/trips");
   const storedUser = JSON.parse(localStorage.getItem("user"));
   const storedRole = storedUser?.is_superuser ? "admin" : storedUser?.role;
 
@@ -16,12 +18,26 @@ function Trips() {
     ? "admin"
     : currentUser?.role || storedRole;
 
+  const isDriver = role === "driver";
+  const isHospital = role === "hospital";
+  const isHeadAmbulances = role === "head_ambulances";
+  const isHeadHospitals = role === "head_hospitals";
+  const isHeadPolice = role === "head_police";
+
+  const isDepartmentHeadViewer =
+    isHeadAmbulances || isHeadHospitals || isHeadPolice;
+
+  const canCreateTrips = !isDepartmentHeadViewer;
+
   const assignedAmbulance =
     currentUser?.assigned_ambulance || storedUser?.assigned_ambulance;
 
   const [trips, setTrips] = useState([]);
   const [ambulances, setAmbulances] = useState([]);
   const [hospitals, setHospitals] = useState([]);
+
+  const [tripView, setTripView] = useState("current");
+  const [selectedTrip, setSelectedTrip] = useState(null);
 
   const [activeTrackingTripId, setActiveTrackingTripId] = useState("");
   const [tracking, setTracking] = useState(false);
@@ -42,24 +58,39 @@ function Trips() {
     estimated_arrival_minutes: "",
   });
 
+  const [pageLoading, setPageLoading] = useState(true);
   const [loading, setLoading] = useState(false);
   const [locationLoading, setLocationLoading] = useState(false);
   const [statusLoadingId, setStatusLoadingId] = useState(null);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
-  const isDriver = role === "driver";
-  const isHospital = role === "hospital";
-
   const MIN_HOSPITAL_BEDS_TO_SHOW = 1;
 
-  const activeDriverTripStatuses = [
+  const currentTripStatuses = [
     "created",
     "en_route_pickup",
     "en_route_hospital",
   ];
 
+  const endedTripStatuses = ["arrived", "closed", "cancelled"];
+
   const stopTrackingStatuses = ["arrived", "closed", "cancelled"];
+
+  const normalizeList = (data) => {
+    if (Array.isArray(data)) return data;
+    if (Array.isArray(data?.results)) return data.results;
+    return [];
+  };
+
+  const getErrorMessage = (err, fallback) => {
+    return (
+      err.response?.data?.detail ||
+      err.response?.data?.error ||
+      JSON.stringify(err.response?.data) ||
+      fallback
+    );
+  };
 
   const getCurrentDateTimeISOString = () => {
     return new Date().toISOString();
@@ -79,22 +110,24 @@ function Trips() {
   const fetchTrips = async () => {
     try {
       const response = await api.get("/trips/");
-      setTrips(response.data);
-      return response.data;
+      const data = normalizeList(response.data);
+      setTrips(data);
+      return data;
     } catch (err) {
-      if (err.response?.data?.detail) {
-        setError(err.response.data.detail);
-      } else {
-        setError("Failed to load trips.");
-      }
-
+      setError(getErrorMessage(err, "Failed to load trips."));
       return [];
     }
   };
 
   const fetchAmbulances = async () => {
+    if (!canCreateTrips) {
+      setAmbulances([]);
+      return [];
+    }
+
     try {
       const response = await api.get("/ambulances/");
+      const data = normalizeList(response.data);
 
       if (role === "driver") {
         if (assignedAmbulance) {
@@ -109,18 +142,27 @@ function Trips() {
           setError("No ambulance assigned to this driver.");
         }
       } else {
-        setAmbulances(response.data);
+        setAmbulances(data);
       }
+
+      return data;
     } catch (err) {
       setError("Failed to load ambulances.");
+      return [];
     }
   };
 
   const fetchHospitals = async () => {
+    if (!canCreateTrips) {
+      setHospitals([]);
+      return [];
+    }
+
     try {
       const response = await api.get("/hospitals/");
+      const data = normalizeList(response.data);
 
-      const hospitalsWithAvailableBeds = response.data.filter(
+      const hospitalsWithAvailableBeds = data.filter(
         (hospital) =>
           Number(hospital.emergency_beds_available || 0) >=
           MIN_HOSPITAL_BEDS_TO_SHOW
@@ -153,7 +195,7 @@ function Trips() {
         setHospitals(hospitalsWithAvailableBeds);
       }
 
-      return hospitalsWithAvailableBeds;
+      return data;
     } catch (err) {
       setError("Failed to load hospitals.");
       return [];
@@ -371,6 +413,10 @@ function Trips() {
   };
 
   const validateForm = () => {
+    if (!canCreateTrips) {
+      return "Department heads can only view emergency trips.";
+    }
+
     if (role === "driver" && !canDriverCreateTrip) {
       return getDriverVerificationMessage();
     }
@@ -442,14 +488,7 @@ function Trips() {
       const position = await getLocationPosition();
       return await sendTelemetryPayload(tripId, position);
     } catch (err) {
-      if (err.response?.data?.detail) {
-        setError(err.response.data.detail);
-      } else if (err.response?.data) {
-        setError(JSON.stringify(err.response.data));
-      } else {
-        setError(err.message || "Failed to send live telemetry.");
-      }
-
+      setError(getErrorMessage(err, err.message || "Failed to send live telemetry."));
       return null;
     }
   };
@@ -522,11 +561,13 @@ function Trips() {
     return tripList.find(
       (trip) =>
         String(trip.ambulance) === String(assignedAmbulance.id) &&
-        activeDriverTripStatuses.includes(trip.status)
+        currentTripStatuses.includes(trip.status)
     );
   };
 
   const applyBookingPrefillFromUrl = (hospitalList = hospitals) => {
+    if (!canCreateTrips) return;
+
     const booking_id = searchParams.get("booking_id");
     const patient_reference = searchParams.get("patient_reference");
     const hospital_id = searchParams.get("hospital_id");
@@ -548,7 +589,9 @@ function Trips() {
     setFormData((previous) => ({
       ...previous,
       ambulance:
-        role === "driver" && assignedAmbulance ? assignedAmbulance.id : previous.ambulance,
+        role === "driver" && assignedAmbulance
+          ? assignedAmbulance.id
+          : previous.ambulance,
       patient_reference: patient_reference || previous.patient_reference,
       destination_hospital: hospital_id || previous.destination_hospital,
       pickup_address: pickup_address || previous.pickup_address,
@@ -573,11 +616,18 @@ function Trips() {
   };
 
   const loadInitialData = async () => {
+    setPageLoading(true);
+    setError("");
+    setMessage("");
+
     const freshUser = await fetchCurrentUser();
     const loadedTrips = await fetchTrips();
 
-    const loadedHospitals = await fetchHospitals();
-    applyBookingPrefillFromUrl(loadedHospitals);
+    if (canCreateTrips) {
+      const loadedHospitals = await fetchHospitals();
+      await fetchAmbulances();
+      applyBookingPrefillFromUrl(loadedHospitals);
+    }
 
     if (freshUser?.role === "driver" || role === "driver") {
       const activeTrip = findActiveDriverTrip(loadedTrips);
@@ -589,6 +639,8 @@ function Trips() {
         );
       }
     }
+
+    setPageLoading(false);
   };
 
   useEffect(() => {
@@ -602,12 +654,24 @@ function Trips() {
   }, []);
 
   useEffect(() => {
-    fetchAmbulances();
+    if (canCreateTrips) {
+      fetchAmbulances();
+    }
   }, [role, assignedAmbulance?.id]);
 
   useEffect(() => {
-    fetchHospitals();
-  }, [currentUser?.linked_entity_id]);
+    if (canCreateTrips) {
+      fetchHospitals();
+    }
+  }, [currentUser?.linked_entity_id, role]);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      fetchTrips();
+    }, 5000);
+
+    return () => clearInterval(interval);
+  }, []);
 
   useEffect(() => {
     if (!isDriver || !tracking || !activeTrackingTripId) {
@@ -624,8 +688,25 @@ function Trips() {
     }
   }, [trips, activeTrackingTripId, tracking, isDriver]);
 
+  useEffect(() => {
+    if (!selectedTrip) return;
+
+    const updatedSelectedTrip = trips.find(
+      (trip) => String(trip.id) === String(selectedTrip.id)
+    );
+
+    if (updatedSelectedTrip) {
+      setSelectedTrip(updatedSelectedTrip);
+    }
+  }, [trips, selectedTrip?.id]);
+
   const handleSubmit = async (e) => {
     e.preventDefault();
+
+    if (!canCreateTrips) {
+      setError("Department heads can only view emergency trips.");
+      return;
+    }
 
     setLoading(true);
     setMessage("");
@@ -668,9 +749,12 @@ function Trips() {
 
       if (bookingPrefill?.booking_id && response.data?.id) {
         try {
-          await api.post(`/bookings/${bookingPrefill.booking_id}/mark-trip-started/`, {
-            trip_id: response.data.id,
-          });
+          await api.post(
+            `/bookings/${bookingPrefill.booking_id}/mark-trip-started/`,
+            {
+              trip_id: response.data.id,
+            }
+          );
         } catch (bookingErr) {
           setError(
             "Trip created, but booking status could not be updated. Please refresh Driver Bookings."
@@ -682,6 +766,8 @@ function Trips() {
 
       const updatedTrips = await fetchTrips();
       await fetchHospitals();
+
+      setTripView("current");
 
       if (role === "driver" && response.data?.id) {
         startLiveTracking(response.data.id);
@@ -700,21 +786,18 @@ function Trips() {
         }
       }
     } catch (err) {
-      if (err.response?.data?.detail) {
-        setError(err.response.data.detail);
-      } else if (err.response?.data?.error) {
-        setError(err.response.data.error);
-      } else if (err.response?.data) {
-        setError(JSON.stringify(err.response.data));
-      } else {
-        setError("Failed to create trip.");
-      }
+      setError(getErrorMessage(err, "Failed to create trip."));
     } finally {
       setLoading(false);
     }
   };
 
   const updateTripStatus = async (tripId, newStatus) => {
+    if (!canCreateTrips) {
+      setError("Department heads can only view emergency trips.");
+      return;
+    }
+
     setStatusLoadingId(tripId);
     setMessage("");
     setError("");
@@ -736,40 +819,547 @@ function Trips() {
 
       await fetchTrips();
       await fetchHospitals();
-    } catch (err) {
-      if (err.response?.data?.error) {
-        setError(err.response.data.error);
-      } else if (err.response?.data?.detail) {
-        setError(err.response.data.detail);
-      } else if (err.response?.data) {
-        setError(JSON.stringify(err.response.data));
-      } else {
-        setError("Failed to update trip status.");
+
+      if (endedTripStatuses.includes(newStatus)) {
+        setTripView("ended");
       }
+    } catch (err) {
+      setError(getErrorMessage(err, "Failed to update trip status."));
     } finally {
       setStatusLoadingId(null);
     }
   };
 
+  const getTripPatientName = (trip) => {
+    return (
+      trip.patient_full_name ||
+      trip.patient_name ||
+      trip.patient_reference ||
+      "-"
+    );
+  };
+
+  const getTripPatientContact = (trip) => {
+    return (
+      trip.patient_phone ||
+      trip.patient_contact ||
+      trip.patient_mobile ||
+      trip.patient_emergency_contact_phone ||
+      "-"
+    );
+  };
+
+  const getTripDriverId = (trip) => {
+    return (
+      trip.ambulance_driver_employee_code ||
+      trip.driver_employee_code ||
+      trip.driver_id ||
+      "-"
+    );
+  };
+
+  const getTripDriverName = (trip) => {
+    return trip.ambulance_driver_name || trip.driver_name || "-";
+  };
+
+  const getTripDriverContact = (trip) => {
+    return trip.ambulance_driver_phone || trip.driver_phone || "-";
+  };
+
+  const getTripAmbulanceName = (trip) => {
+    return trip.ambulance_number || "-";
+  };
+
+  const getTripHospitalName = (trip) => {
+    return (
+      trip.hospital_name ||
+      trip.destination_hospital_name ||
+      trip.destination_hospital?.name ||
+      "-"
+    );
+  };
+
+  const getTripStartingLocation = (trip) => {
+    return {
+      address: trip.pickup_address || "-",
+      lat: trip.pickup_lat || null,
+      lng: trip.pickup_lng || null,
+    };
+  };
+
+  const getTripEndingLocation = (trip) => {
+    return {
+      address:
+        trip.destination_address ||
+        trip.hospital_address ||
+        getTripHospitalName(trip),
+      lat: trip.hospital_lat || trip.destination_lat || null,
+      lng: trip.hospital_lng || trip.destination_lng || null,
+    };
+  };
+
+  const getLatestLiveLocation = (trip) => {
+    return {
+      lat: trip.ambulance_current_lat || null,
+      lng: trip.ambulance_current_lng || null,
+    };
+  };
+
+  const getOpenStreetMapUrl = (lat, lng) => {
+    if (!lat || !lng) return "";
+
+    const latNumber = Number(lat);
+    const lngNumber = Number(lng);
+
+    return `https://www.openstreetmap.org/export/embed.html?bbox=${
+      lngNumber - 0.01
+    }%2C${latNumber - 0.01}%2C${lngNumber + 0.01}%2C${
+      latNumber + 0.01
+    }&layer=mapnik&marker=${lat}%2C${lng}`;
+  };
+
+  const currentTrips = trips.filter((trip) =>
+    currentTripStatuses.includes(trip.status)
+  );
+
+  const endedTrips = trips.filter((trip) =>
+    endedTripStatuses.includes(trip.status)
+  );
+
+  const visibleTrips = tripView === "current" ? currentTrips : endedTrips;
+
+  const openTripPopup = (trip) => {
+    setSelectedTrip(trip);
+  };
+
+  const closeTripPopup = () => {
+    setSelectedTrip(null);
+  };
+
+  const renderTripBoxes = () => {
+    return (
+      <div className="table-card">
+        <div className="dashboard-table-header">
+          <div>
+            <h2>Emergency Trip Monitoring</h2>
+            <p>
+              Current trips show live ambulance location. Ended trips show the
+              travelled route map.
+            </p>
+          </div>
+        </div>
+
+        <div className="trip-view-tabs">
+          <button
+            type="button"
+            className={tripView === "current" ? "active" : ""}
+            onClick={() => setTripView("current")}
+          >
+            Current Trips ({currentTrips.length})
+          </button>
+
+          <button
+            type="button"
+            className={tripView === "ended" ? "active" : ""}
+            onClick={() => setTripView("ended")}
+          >
+            Ended Trips ({endedTrips.length})
+          </button>
+        </div>
+
+        {visibleTrips.length === 0 ? (
+          <p className="empty-cell">
+            No {tripView === "current" ? "current" : "ended"} trips found.
+          </p>
+        ) : (
+          <div className="trip-box-grid">
+            {visibleTrips.map((trip) => (
+              <button
+                key={trip.id}
+                type="button"
+                className="trip-box-btn"
+                onClick={() => openTripPopup(trip)}
+              >
+                <span className={`status-badge ${trip.status}`}>
+                  {trip.status.replaceAll("_", " ")}
+                </span>
+
+                <h3>{getTripDriverId(trip)}</h3>
+
+                <p>
+                  <b>Patient:</b> {getTripPatientName(trip)}
+                </p>
+
+                <p>
+                  <b>Hospital:</b> {getTripHospitalName(trip)}
+                </p>
+
+                <p>
+                  <b>Ambulance:</b> {getTripAmbulanceName(trip)}
+                </p>
+
+                {isHeadPolice && (
+                  <p>
+                    <b>Route Signals:</b>{" "}
+                    {trip.route_signals?.length || 0}
+                  </p>
+                )}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  const renderTripPopup = () => {
+    if (!selectedTrip) return null;
+
+    const trip = selectedTrip;
+
+    const startLocation = getTripStartingLocation(trip);
+    const endLocation = getTripEndingLocation(trip);
+    const liveLocation = getLatestLiveLocation(trip);
+
+    const isEndedTrip = endedTripStatuses.includes(trip.status);
+    const routeSignals = Array.isArray(trip.route_signals)
+      ? trip.route_signals
+      : [];
+
+    return (
+      <div className="trip-popup-overlay" onClick={closeTripPopup}>
+        <div
+          className="trip-popup-card"
+          onClick={(event) => event.stopPropagation()}
+        >
+          <div className="trip-popup-header">
+            <div>
+              <h2>
+                {isEndedTrip ? "Ended Trip Details" : "Current Trip Details"}
+              </h2>
+              <p>
+                {getTripDriverId(trip)} - {getTripPatientName(trip)}
+              </p>
+            </div>
+
+            <button
+              type="button"
+              className="trip-popup-close"
+              onClick={closeTripPopup}
+            >
+              ×
+            </button>
+          </div>
+
+          <div className="role-profile-grid">
+            <div className="role-profile-item">
+              <span>Driver Name</span>
+              <b>{getTripDriverName(trip)}</b>
+            </div>
+
+            <div className="role-profile-item">
+              <span>Ambulance Name / Number</span>
+              <b>{getTripAmbulanceName(trip)}</b>
+            </div>
+
+            <div className="role-profile-item">
+              <span>Driver Contact Number</span>
+              <b>{getTripDriverContact(trip)}</b>
+            </div>
+
+            <div className="role-profile-item">
+              <span>Patient Name</span>
+              <b>{getTripPatientName(trip)}</b>
+            </div>
+
+            <div className="role-profile-item">
+              <span>Patient Contact Number</span>
+              <b>{getTripPatientContact(trip)}</b>
+            </div>
+
+            <div className="role-profile-item">
+              <span>Destination Hospital</span>
+              <b>{getTripHospitalName(trip)}</b>
+            </div>
+
+            <div className="role-profile-item">
+              <span>Severity</span>
+              <b>
+                <span className={`status-badge ${trip.severity}`}>
+                  {trip.severity}
+                </span>
+              </b>
+            </div>
+
+            <div className="role-profile-item">
+              <span>Status</span>
+              <b>
+                <span className={`status-badge ${trip.status}`}>
+                  {trip.status.replaceAll("_", " ")}
+                </span>
+              </b>
+            </div>
+
+            <div className="role-profile-item full-width">
+              <span>Starting Location of Trip</span>
+              <b>
+                {startLocation.address}
+                {startLocation.lat && startLocation.lng
+                  ? ` (${startLocation.lat}, ${startLocation.lng})`
+                  : ""}
+              </b>
+            </div>
+
+            <div className="role-profile-item full-width">
+              <span>Ending Location of Trip</span>
+              <b>
+                {endLocation.address}
+                {endLocation.lat && endLocation.lng
+                  ? ` (${endLocation.lat}, ${endLocation.lng})`
+                  : ""}
+              </b>
+            </div>
+          </div>
+
+          {isHeadPolice && (
+            <div className="table-card head-police-route-signals-card">
+              <h2>Route Signal Police Details</h2>
+              <p>
+                These are the route signals and assigned police officers for
+                this ambulance trip. If no police is assigned, it will show
+                No police available.
+              </p>
+
+              <div className="hospital-popup-table-wrap head-police-route-signals-wrap">
+                <table className="head-police-route-signals-table">
+                  <thead>
+                    <tr>
+                      <th>Ambulance Number</th>
+                      <th>Signal Name</th>
+                      <th>Road Label</th>
+                      <th>Police Name</th>
+                      <th>Police Login ID</th>
+                      <th>Alert Status</th>
+                      <th>Signal Status</th>
+                    </tr>
+                  </thead>
+
+                  <tbody>
+                    {routeSignals.length === 0 ? (
+                      <tr>
+                        <td colSpan="7" className="empty-cell">
+                          No route signals found. No police available for this trip.
+                        </td>
+                      </tr>
+                    ) : (
+                      routeSignals.map((signal, index) => {
+                        const signalName =
+                          signal.signal_name ||
+                          signal.junction_name ||
+                          signal.signal?.junction_name ||
+                          `Signal ${index + 1}`;
+
+                        const roadLabel =
+                          signal.road_label || signal.signal?.road_label || "-";
+
+                        const policeName =
+                          signal.police_name ||
+                          signal.police_full_name ||
+                          signal.police_user_full_name ||
+                          signal.police_user?.full_name ||
+                          "No police available";
+
+                        const policeLoginId =
+  signal.police_employee_code ||
+  signal.police_user_employee_code ||
+  signal.police_user?.employee_code ||
+  "No police available";
+
+                        const alertStatus =
+                          signal.alert_status ||
+                          signal.signal_alert_status ||
+                          signal.latest_alert_status ||
+                          signal.status ||
+                          "-";
+
+                        const signalStatus =
+                          signal.signal_status ||
+                          signal.status ||
+                          "-";
+
+                        return (
+                          <tr key={signal.id || `${trip.id}-${index}`}>
+                            <td>{getTripAmbulanceName(trip)}</td>
+                            <td>{signalName}</td>
+                            <td>{roadLabel}</td>
+                            <td>{policeName}</td>
+                            <td>{policeLoginId}</td>
+                            <td>
+                              <span className={`status-badge ${alertStatus}`}>
+                                {String(alertStatus).replaceAll("_", " ")}
+                              </span>
+                            </td>
+                            <td>
+                              <span className={`status-badge ${signalStatus}`}>
+                                {String(signalStatus).replaceAll("_", " ")}
+                              </span>
+                            </td>
+                          </tr>
+                        );
+                      })
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {!isEndedTrip ? (
+            <>
+              <h3 className="popup-section-heading">
+                Live Tracking of Ambulance
+              </h3>
+
+              {liveLocation.lat && liveLocation.lng ? (
+                <>
+                  <div className="role-profile-grid">
+                    <div className="role-profile-item">
+                      <span>Current Latitude</span>
+                      <b>{liveLocation.lat}</b>
+                    </div>
+
+                    <div className="role-profile-item">
+                      <span>Current Longitude</span>
+                      <b>{liveLocation.lng}</b>
+                    </div>
+                  </div>
+
+                  <div className="trip-location-map">
+                    <iframe
+                      title="Live Ambulance Tracking"
+                      width="100%"
+                      height="340"
+                      style={{ border: 0, borderRadius: "16px" }}
+                      loading="lazy"
+                      referrerPolicy="no-referrer-when-downgrade"
+                      src={getOpenStreetMapUrl(
+                        liveLocation.lat,
+                        liveLocation.lng
+                      )}
+                    />
+                  </div>
+
+                  <div className="form-actions">
+                    <a
+                      className="secondary-btn"
+                      href={`https://www.google.com/maps?q=${liveLocation.lat},${liveLocation.lng}`}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      Open Live Location in Google Maps
+                    </a>
+
+                    <button
+                      type="button"
+                      className="secondary-btn"
+                      onClick={() => navigate(`/trips/${trip.id}/route-map`)}
+                    >
+                      Open Full Live Route Map
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <div className="error-box">
+                  Live location is not available yet. Driver must be on duty and
+                  telemetry should be sending.
+                </div>
+              )}
+            </>
+          ) : (
+            <>
+              <h3 className="popup-section-heading">Travelled Route Map</h3>
+
+              <div className="trip-location-map route-frame">
+                <iframe
+                  title="Travelled Route Map"
+                  width="100%"
+                  height="430"
+                  style={{ border: 0, borderRadius: "16px" }}
+                  src={`/trips/${trip.id}/route-map?embed=1`}
+                />
+              </div>
+
+              <div className="form-actions">
+                <button
+                  type="button"
+                  className="secondary-btn"
+                  onClick={() => navigate(`/trips/${trip.id}/route-map`)}
+                >
+                  Open Full Route Map
+                </button>
+              </div>
+            </>
+          )}
+
+          {canCreateTrips && !["closed", "cancelled"].includes(trip.status) && (
+            <div className="form-actions">
+              <select
+                value={trip.status}
+                disabled={statusLoadingId === trip.id}
+                onChange={(e) => updateTripStatus(trip.id, e.target.value)}
+              >
+                <option value="created">Created</option>
+                <option value="en_route_pickup">En Route Pickup</option>
+                <option value="en_route_hospital">En Route Hospital</option>
+                <option value="arrived">Arrived</option>
+                <option value="closed">Closed</option>
+                <option value="cancelled">Cancelled</option>
+              </select>
+            </div>
+          )}
+
+          <div className="form-actions">
+            <button
+              type="button"
+              className="secondary-btn"
+              onClick={closeTripPopup}
+            >
+              Close
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
   return (
     <Layout>
       <div className="page">
-        <h1>Emergency Trips</h1>
+        <div className="dashboard-hero">
+          <div>
+            <h1>Emergency Trips</h1>
 
-        {isDriver ? (
-          <p>
-            Enter emergency trip details. Only hospitals with available emergency
-            beds are shown. After trip creation, one bed is reserved and
-            ambulance telemetry starts automatically.
-          </p>
-        ) : (
-          <p>
-            Create and monitor ambulance emergency trips. Hospital bed reservation,
-            telemetry, and signal alerts are automatic from driver live tracking.
-          </p>
-        )}
+            <p>
+              {isHeadAmbulances
+                ? "View current and ended emergency trips. Head of Ambulances cannot create trips."
+                : isHeadHospitals
+                ? "View current and ended hospital-related emergency trips. Head of Hospitals cannot create trips."
+                : isHeadPolice
+                ? "View current and ended emergency trips for traffic coordination. Head of Police cannot create trips."
+                : "Create and monitor ambulance emergency trips. Hospital bed reservation, telemetry, and signal alerts are automatic."}
+            </p>
+          </div>
 
-        {bookingPrefill && (
+          <button
+            type="button"
+            className="secondary-btn"
+            onClick={loadInitialData}
+          >
+            Refresh
+          </button>
+        </div>
+
+        {bookingPrefill && canCreateTrips && (
           <div className="success-box">
             Booking details loaded from Driver Bookings. Patient ID and hospital
             are already filled. Review and submit to start the emergency trip.
@@ -783,321 +1373,192 @@ function Trips() {
           </div>
         )}
 
-        <div className="form-card">
-          <h2>{isDriver ? "Enter Trip Details" : "Create Emergency Trip"}</h2>
+        {message && <div className="success-box">{message}</div>}
+        {error && <div className="error-box">{error}</div>}
 
-          {message && <div className="success-box">{message}</div>}
-          {error && <div className="error-box">{error}</div>}
+        {canCreateTrips && (
+          <div className="form-card">
+            <h2>{isDriver ? "Enter Trip Details" : "Create Emergency Trip"}</h2>
 
-          {isDriver && !canDriverCreateTrip && (
-            <div className="error-box">
-              {getDriverVerificationMessage()}
-              <br />
-              <button
-                type="button"
-                className="secondary-btn"
-                onClick={() => navigate("/my-profile")}
-                style={{ marginTop: "10px" }}
-              >
-                Go to My Profile
-              </button>
-            </div>
-          )}
+            {isDriver && !canDriverCreateTrip && (
+              <div className="error-box">
+                {getDriverVerificationMessage()}
+                <br />
+                <button
+                  type="button"
+                  className="secondary-btn"
+                  onClick={() => navigate("/my-profile")}
+                  style={{ marginTop: "10px" }}
+                >
+                  Go to My Profile
+                </button>
+              </div>
+            )}
 
-          <form onSubmit={handleSubmit} className="data-form">
-            {!isDriver && (
-              <div>
-                <label>Ambulance</label>
-                <select
+            <form onSubmit={handleSubmit} className="data-form">
+              {!isDriver && (
+                <div>
+                  <label>Ambulance</label>
+                  <select
+                    name="ambulance"
+                    value={formData.ambulance}
+                    onChange={handleChange}
+                    required
+                  >
+                    <option value="">Select Ambulance</option>
+
+                    {ambulances.map((ambulance) => (
+                      <option key={ambulance.id} value={ambulance.id}>
+                        {ambulance.vehicle_number} - {ambulance.status}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
+              {isDriver && (
+                <input
+                  type="hidden"
                   name="ambulance"
                   value={formData.ambulance}
+                  readOnly
+                />
+              )}
+
+              {!isDriver && selectedAmbulance && getSelectedAmbulanceMessage() && (
+                <div className="full-width error-box">
+                  {getSelectedAmbulanceMessage()}
+                </div>
+              )}
+
+              <div>
+                <label>Destination Hospital</label>
+                <select
+                  name="destination_hospital"
+                  value={formData.destination_hospital}
                   onChange={handleChange}
                   required
+                  disabled={(isDriver && !canDriverCreateTrip) || isHospital}
                 >
-                  <option value="">Select Ambulance</option>
-                  {ambulances.map((ambulance) => (
-                    <option key={ambulance.id} value={ambulance.id}>
-                      {ambulance.vehicle_number} - {ambulance.status}
+                  <option value="">Select Hospital</option>
+
+                  {hospitals.map((hospital) => (
+                    <option key={hospital.id} value={hospital.id}>
+                      {hospital.hospital_code || "NO-ID"} - {hospital.name} -
+                      Available Beds: {hospital.emergency_beds_available}
                     </option>
                   ))}
                 </select>
-              </div>
-            )}
 
-            {isDriver && (
-              <input
-                type="hidden"
-                name="ambulance"
-                value={formData.ambulance}
-                readOnly
-              />
-            )}
-
-            {!isDriver && selectedAmbulance && getSelectedAmbulanceMessage() && (
-              <div className="full-width error-box">
-                {getSelectedAmbulanceMessage()}
-              </div>
-            )}
-
-            <div>
-              <label>Destination Hospital</label>
-              <select
-                name="destination_hospital"
-                value={formData.destination_hospital}
-                onChange={handleChange}
-                required
-                disabled={(isDriver && !canDriverCreateTrip) || isHospital}
-              >
-                <option value="">Select Hospital</option>
-                {hospitals.map((hospital) => (
-                  <option key={hospital.id} value={hospital.id}>
-                    {hospital.hospital_code || "NO-ID"} - {hospital.name} - Available Beds: {" "}
-                    {hospital.emergency_beds_available}
-                  </option>
-                ))}
-              </select>
-
-              <small className="helper-text">
-                Only hospitals with at least 1 available emergency bed are shown.
-                After trip creation, one bed is reserved automatically.
-              </small>
-
-              {isHospital && (
                 <small className="helper-text">
-                  Hospital staff can create trips only for their linked hospital.
+                  Only hospitals with at least 1 available emergency bed are
+                  shown. After trip creation, one bed is reserved automatically.
                 </small>
-              )}
-            </div>
+              </div>
 
-            <div>
-              <label>Patient Reference</label>
-              <input
-                type="text"
-                name="patient_reference"
-                value={formData.patient_reference}
-                onChange={handleChange}
-                placeholder="PAT-0001"
-                disabled={isDriver && !canDriverCreateTrip}
-              />
-            </div>
-
-            <div>
-              <label>Severity</label>
-              <select
-                name="severity"
-                value={formData.severity}
-                onChange={handleChange}
-                disabled={isDriver && !canDriverCreateTrip}
-              >
-                <option value="critical">Critical</option>
-                <option value="serious">Serious</option>
-                <option value="normal">Normal</option>
-              </select>
-            </div>
-
-            <div className="full-width pickup-location-box">
               <div>
-                <label>Pickup Location</label>
-                <textarea
-                  name="pickup_address"
-                  value={formData.pickup_address}
+                <label>Patient Reference</label>
+                <input
+                  type="text"
+                  name="patient_reference"
+                  value={formData.patient_reference}
                   onChange={handleChange}
-                  placeholder="Example: Benz Circle, Vijayawada"
-                  required
+                  placeholder="PAT-0001"
                   disabled={isDriver && !canDriverCreateTrip}
                 />
               </div>
 
-              <button
-                type="button"
-                className="live-btn"
-                onClick={getPickupCurrentLocation}
-                disabled={locationLoading || (isDriver && !canDriverCreateTrip)}
-              >
-                {locationLoading ? "Getting Location..." : "Get Current Location"}
-              </button>
-            </div>
-
-            {formData.pickup_lat && formData.pickup_lng && (
-              <div className="full-width location-preview">
-                <b>Pickup GPS:</b> {formData.pickup_lat}, {formData.pickup_lng}
+              <div>
+                <label>Severity</label>
+                <select
+                  name="severity"
+                  value={formData.severity}
+                  onChange={handleChange}
+                  disabled={isDriver && !canDriverCreateTrip}
+                >
+                  <option value="critical">Critical</option>
+                  <option value="serious">Serious</option>
+                  <option value="normal">Normal</option>
+                </select>
               </div>
-            )}
 
-            <div>
-              <label>Estimated Arrival Minutes</label>
-              <input
-                type="number"
-                name="estimated_arrival_minutes"
-                value={formData.estimated_arrival_minutes}
-                onChange={handleChange}
-                placeholder="10"
-                min="1"
-                disabled={isDriver && !canDriverCreateTrip}
-              />
-            </div>
+              <div className="full-width pickup-location-box">
+                <div>
+                  <label>Pickup Location</label>
+                  <textarea
+                    name="pickup_address"
+                    value={formData.pickup_address}
+                    onChange={handleChange}
+                    placeholder="Example: Benz Circle, Vijayawada"
+                    required
+                    disabled={isDriver && !canDriverCreateTrip}
+                  />
+                </div>
 
-            {selectedHospital && (
-              <div className="full-width location-preview">
-                <b>Selected Hospital:</b> {selectedHospital.name} | {" "}
-                <b>Available Beds:</b> {" "}
-                {selectedHospital.emergency_beds_available}
+                <button
+                  type="button"
+                  className="live-btn"
+                  onClick={getPickupCurrentLocation}
+                  disabled={locationLoading || (isDriver && !canDriverCreateTrip)}
+                >
+                  {locationLoading
+                    ? "Getting Location..."
+                    : "Get Current Location"}
+                </button>
               </div>
-            )}
 
-            <div className="full-width">
-              <button
-                type="submit"
-                disabled={loading || (isDriver && !canDriverCreateTrip)}
-              >
-                {loading
-                  ? "Creating..."
-                  : isDriver
-                  ? "Submit Trip, Reserve Bed & Start Tracking"
-                  : "Create Trip & Reserve Bed"}
-              </button>
-            </div>
-          </form>
-        </div>
+              {formData.pickup_lat && formData.pickup_lng && (
+                <div className="full-width location-preview">
+                  <b>Pickup GPS:</b> {formData.pickup_lat}, {formData.pickup_lng}
+                </div>
+              )}
 
-        {!isDriver && (
-          <div className="table-card">
-            <h2>Trip List</h2>
+              <div>
+                <label>Estimated Arrival Minutes</label>
+                <input
+                  type="number"
+                  name="estimated_arrival_minutes"
+                  value={formData.estimated_arrival_minutes}
+                  onChange={handleChange}
+                  placeholder="10"
+                  min="1"
+                  disabled={isDriver && !canDriverCreateTrip}
+                />
+              </div>
 
-            <table>
-              <thead>
-                <tr>
-                  <th>Ambulance</th>
-                  <th>Driver</th>
-                  <th>Duty</th>
-                  <th>Verified</th>
-                  <th>Hospital</th>
-                  <th>Hospital Beds</th>
-                  <th>Bed Reserved</th>
-                  <th>Severity</th>
-                  <th>Status</th>
-                  <th>ETA</th>
-                  <th>Pickup</th>
-                  <th>Route Signals</th>
-                  <th>Update Status</th>
-                  <th>Route Map</th>
-                </tr>
-              </thead>
+              {selectedHospital && (
+                <div className="full-width location-preview">
+                  <b>Selected Hospital:</b> {selectedHospital.name} |{" "}
+                  <b>Available Beds:</b>{" "}
+                  {selectedHospital.emergency_beds_available}
+                </div>
+              )}
 
-              <tbody>
-                {trips.length === 0 ? (
-                  <tr>
-                    <td colSpan="14" className="empty-cell">
-                      No trips found.
-                    </td>
-                  </tr>
-                ) : (
-                  trips.map((trip) => (
-                    <tr key={trip.id}>
-                      <td>{trip.ambulance_number}</td>
-                      <td>{trip.ambulance_driver_name || "-"}</td>
-                      <td>
-                        <span
-                          className={
-                            trip.ambulance_driver_is_on_duty
-                              ? "check-ok"
-                              : "check-bad"
-                          }
-                        >
-                          {trip.ambulance_driver_is_on_duty
-                            ? "On Duty"
-                            : "Off Duty"}
-                        </span>
-                      </td>
-                      <td>
-                        <span
-                          className={
-                            trip.ambulance_driver_is_fully_verified
-                              ? "check-ok"
-                              : "check-bad"
-                          }
-                        >
-                          {trip.ambulance_driver_is_fully_verified ? "Yes" : "No"}
-                        </span>
-                      </td>
-                      <td>{trip.hospital_name}</td>
-                      <td>
-                        {trip.hospital_emergency_beds_available !== null &&
-                        trip.hospital_emergency_beds_available !== undefined
-                          ? trip.hospital_emergency_beds_available
-                          : "-"}
-                      </td>
-                      <td>
-                        <span
-                          className={
-                            trip.hospital_bed_reserved ? "check-ok" : "check-bad"
-                          }
-                        >
-                          {trip.hospital_bed_reserved ? "Yes" : "No"}
-                        </span>
-                      </td>
-                      <td>
-                        <span className={`status-badge ${trip.severity}`}>
-                          {trip.severity}
-                        </span>
-                      </td>
-                      <td>
-                        <span className={`status-badge ${trip.status}`}>
-                          {trip.status.replaceAll("_", " ")}
-                        </span>
-                      </td>
-                      <td>
-                        {trip.estimated_arrival_minutes
-                          ? `${trip.estimated_arrival_minutes} min`
-                          : "-"}
-                      </td>
-                      <td>{trip.pickup_address}</td>
-                      <td>
-                        {trip.route_signals && trip.route_signals.length > 0 ? (
-                          <span className="route-signal-count">
-                            {trip.route_signals.length} signal(s)
-                          </span>
-                        ) : (
-                          "-"
-                        )}
-                      </td>
-                      <td>
-                        {["closed", "cancelled"].includes(trip.status) ? (
-                          <span className="status-locked-badge">Locked</span>
-                        ) : (
-                          <select
-                            value={trip.status}
-                            disabled={statusLoadingId === trip.id}
-                            onChange={(e) =>
-                              updateTripStatus(trip.id, e.target.value)
-                            }
-                          >
-                            <option value="created">Created</option>
-                            <option value="en_route_pickup">En Route Pickup</option>
-                            <option value="en_route_hospital">
-                              En Route Hospital
-                            </option>
-                            <option value="arrived">Arrived</option>
-                            <option value="closed">Closed</option>
-                            <option value="cancelled">Cancelled</option>
-                          </select>
-                        )}
-                      </td>
-                      <td>
-                        <button
-                          className="edit-btn"
-                          onClick={() => navigate(`/trips/${trip.id}/route-map`)}
-                        >
-                          View Route
-                        </button>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
+              <div className="full-width">
+                <button
+                  type="submit"
+                  disabled={loading || (isDriver && !canDriverCreateTrip)}
+                >
+                  {loading
+                    ? "Creating..."
+                    : isDriver
+                    ? "Submit Trip, Reserve Bed & Start Tracking"
+                    : "Create Trip & Reserve Bed"}
+                </button>
+              </div>
+            </form>
           </div>
         )}
+
+        {pageLoading ? (
+          <div className="table-card">
+            <p>Loading emergency trips...</p>
+          </div>
+        ) : (
+          renderTripBoxes()
+        )}
+
+        {renderTripPopup()}
       </div>
     </Layout>
   );

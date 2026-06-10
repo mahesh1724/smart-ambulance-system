@@ -8,7 +8,10 @@ function Navbar() {
   const publicProfile = JSON.parse(localStorage.getItem("public_profile"));
 
   const displayName =
-    publicProfile?.full_name || user?.full_name || user?.username || "User";
+    publicProfile?.full_name ||
+    user?.full_name ||
+    user?.employee_code ||
+    "User";
 
   const displayRole = publicProfile
     ? "public"

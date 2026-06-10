@@ -197,16 +197,18 @@ function DriverVerifications() {
                         {driver.profile_picture_url ? (
                           <img
                             src={driver.profile_picture_url}
-                            alt={driver.full_name}
+                            alt={driver.full_name || driver.employee_code || "Driver"}
                           />
                         ) : (
-                          driver.full_name?.charAt(0).toUpperCase() || "D"
+                          (driver.full_name || driver.employee_code || "D")
+                            .charAt(0)
+                            .toUpperCase()
                         )}
                       </div>
 
                       <div>
                         <h2>{driver.full_name || "-"}</h2>
-                        <p>@{driver.username}</p>
+                        <p>Login ID / Employee ID: {driver.employee_code || "-"}</p>
 
                         <span className={`status-badge ${status}`}>
                           {getStatusLabel(status)}
@@ -259,7 +261,7 @@ function DriverVerifications() {
                         <span>Reviewed By</span>
                         <b>
                           {profile?.face_verification_reviewed_by?.full_name ||
-                            profile?.face_verification_reviewed_by?.username ||
+                            profile?.face_verification_reviewed_by?.employee_code ||
                             "-"}
                         </b>
                       </div>

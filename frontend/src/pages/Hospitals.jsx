@@ -77,8 +77,6 @@ function Hospitals() {
     emergency_beds_available: 0,
     status: "active",
     integration_mode: "dashboard",
-
-    staff_username: "",
     staff_password: "User@12345",
     staff_full_name: "",
     staff_email: "",
@@ -354,26 +352,7 @@ function Hospitals() {
     );
   };
 
-  const generateStaffUsername = () => {
-    const hospitalName = formData.name
-      .trim()
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "_")
-      .replace(/^_+|_+$/g, "");
-
-    if (!hospitalName) {
-      setError("Enter hospital name first to generate staff username.");
-      return;
-    }
-
-    setFormData((previous) => ({
-      ...previous,
-      staff_username: `${hospitalName}_staff`,
-    }));
-
-    setError("");
-    setMessage("Staff username generated from hospital name.");
-  };
+  
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
@@ -421,7 +400,7 @@ function Hospitals() {
       status: "active",
       integration_mode: "dashboard",
 
-      staff_username: "",
+      
       staff_password: "User@12345",
       staff_full_name: "",
       staff_email: "",
@@ -454,9 +433,7 @@ function Hospitals() {
         return "Hospital staff full name is required.";
       }
 
-      if (!formData.staff_username.trim()) {
-        return "Hospital staff username is required.";
-      }
+    
 
       if (!formData.staff_password.trim()) {
         return "Hospital staff password is required.";
@@ -492,15 +469,14 @@ function Hospitals() {
   });
 
   const buildHospitalWithStaffPayload = () => ({
-    hospital: buildHospitalPayload(),
-    staff: {
-      username: formData.staff_username.trim(),
-      password: formData.staff_password,
-      full_name: formData.staff_full_name.trim(),
-      email: formData.staff_email.trim().toLowerCase(),
-      phone: cleanPhone(formData.staff_phone),
-    },
-  });
+  hospital: buildHospitalPayload(),
+  staff: {
+    password: formData.staff_password,
+    full_name: formData.staff_full_name.trim(),
+    email: formData.staff_email.trim().toLowerCase(),
+    phone: cleanPhone(formData.staff_phone),
+  },
+});
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -535,15 +511,14 @@ function Hospitals() {
         const credentials = response.data.login_credentials;
 
         const loginDetails = {
-          hospital_code: hospital?.hospital_code,
-          hospital_name: hospital?.name,
-          staff_employee_code: staff?.employee_code,
-          staff_username: staff?.username,
-          staff_full_name: staff?.full_name,
-          staff_email: staff?.email,
-          temporary_password:
-            credentials?.password || credentials?.temporary_password,
-        };
+  hospital_code: hospital?.hospital_code,
+  hospital_name: hospital?.name,
+  staff_employee_code: staff?.employee_code,
+  staff_full_name: staff?.full_name,
+  staff_email: staff?.email,
+  temporary_password:
+    credentials?.password || credentials?.temporary_password,
+};
 
         setCreatedLoginDetails(loginDetails);
 
@@ -587,7 +562,7 @@ function Hospitals() {
       status: hospital.status || "active",
       integration_mode: hospital.integration_mode || "dashboard",
 
-      staff_username: "",
+      
       staff_password: "User@12345",
       staff_full_name: "",
       staff_email: "",
@@ -729,8 +704,7 @@ function Hospitals() {
                           ? `${item.hospital.hospital_code} - `
                           : ""}
                         {item.hospital?.name} | Staff:{" "}
-                        {item.staff?.employee_code || "-"} -{" "}
-                        {item.staff?.username || "-"} | Password:{" "}
+                        {item.staff?.employee_code || "-"} | Password:{" "}
                         {item.login_credentials?.password ||
                           item.login_credentials?.temporary_password ||
                           "-"}
@@ -803,12 +777,10 @@ function Hospitals() {
                 <b>Staff:</b> {createdLoginDetails.staff_full_name || "-"}
               </p>
               <p>
-                <b>Employee ID:</b>{" "}
+                <b>Login ID / Employee ID:</b>{" "}
                 {createdLoginDetails.staff_employee_code || "-"}
               </p>
-              <p>
-                <b>Username:</b> {createdLoginDetails.staff_username || "-"}
-              </p>
+              
               <p>
                 <b>Email:</b> {createdLoginDetails.staff_email || "-"}
               </p>
@@ -1056,26 +1028,13 @@ function Hospitals() {
                 </div>
 
                 <div>
-                  <label>Staff Username</label>
-                  <div className="inline-input-action">
-                    <input
-                      type="text"
-                      name="staff_username"
-                      value={formData.staff_username}
-                      onChange={handleChange}
-                      placeholder="citycare_staff"
-                      required={!editingId}
-                    />
-
-                    <button
-                      type="button"
-                      className="secondary-btn"
-                      onClick={generateStaffUsername}
-                    >
-                      Generate
-                    </button>
-                  </div>
-                </div>
+  <label>Staff Login ID / Employee ID</label>
+  <input
+    type="text"
+    value="Auto-generated after creation"
+    disabled
+  />
+</div>
 
                 <div>
                   <label>Password</label>

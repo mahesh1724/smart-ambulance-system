@@ -5,6 +5,15 @@ import api from "../api/axios";
 function TrafficSignals() {
   const bulkUploadInputRef = useRef(null);
 
+  const loggedUser = JSON.parse(localStorage.getItem("user"));
+  const role = loggedUser?.is_superuser ? "admin" : loggedUser?.role;
+  const isHeadPolice = role === "head_police";
+
+  const pageTitle = isHeadPolice ? "Creation" : "Traffic Signal Management";
+  const pageDescription = isHeadPolice
+    ? "Create, update, assign, upload, and manage traffic signal junctions under police operations."
+    : "Add, edit, delete, bulk upload, export, and assign junctions to traffic police users.";
+
   const [signals, setSignals] = useState([]);
   const [users, setUsers] = useState([]);
   const [editingId, setEditingId] = useState(null);
@@ -27,22 +36,53 @@ function TrafficSignals() {
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [searchText, setSearchText] = useState("");
+
+  const normalizeList = (data) => {
+    if (Array.isArray(data)) return data;
+    if (Array.isArray(data?.results)) return data.results;
+    return [];
+  };
+
+  const getPoliceDisplayName = (user) => {
+    return user.full_name || user.employee_code || "Police User";
+  };
+
+  const getPoliceLoginId = (user) => {
+    return user.employee_code || user.police_code || user.user_code || "-";
+  };
+
+  const getSignalPoliceLoginId = (signal) => {
+    return (
+      signal.police_employee_code ||
+      signal.assigned_police_employee_code ||
+      signal.police_code ||
+      signal.user_code ||
+      "-"
+    );
+  };
 
   const fetchSignals = async () => {
+    setError("");
+
     try {
       const response = await api.get("/signals/");
-      setSignals(response.data);
+      setSignals(normalizeList(response.data));
     } catch (err) {
-      setError("Failed to load traffic signals.");
+      setError(
+        err.response?.data?.detail ||
+          JSON.stringify(err.response?.data) ||
+          "Failed to load traffic signals."
+      );
     }
   };
 
   const fetchUsers = async () => {
     try {
       const response = await api.get("/users/");
-      setUsers(response.data);
+      setUsers(normalizeList(response.data));
     } catch (err) {
-      setError("Failed to load users.");
+      setUsers([]);
     }
   };
 
@@ -54,6 +94,23 @@ function TrafficSignals() {
   const policeUsers = users.filter(
     (user) => user.role === "police" && user.is_active
   );
+
+  const filteredSignals = signals.filter((signal) => {
+    const text = `
+      ${signal.junction_name || ""}
+      ${signal.road_label || ""}
+      ${signal.lat || ""}
+      ${signal.lng || ""}
+      ${signal.police_name || ""}
+      ${signal.police_employee_code || ""}
+      ${signal.assigned_police_employee_code || ""}
+      ${signal.police_code || ""}
+      ${signal.control_mode || ""}
+      ${signal.is_active ? "active" : "inactive"}
+    `.toLowerCase();
+
+    return text.includes(searchText.toLowerCase());
+  });
 
   const downloadBlobFile = async (endpoint, filename) => {
     setMessage("");
@@ -77,11 +134,11 @@ function TrafficSignals() {
 
       setMessage(`${filename} downloaded successfully.`);
     } catch (err) {
-      if (err.response?.data?.detail) {
-        setError(err.response.data.detail);
-      } else {
-        setError("Failed to download file.");
-      }
+      setError(
+        err.response?.data?.detail ||
+          JSON.stringify(err.response?.data) ||
+          "Failed to download file."
+      );
     }
   };
 
@@ -134,13 +191,11 @@ function TrafficSignals() {
 
       fetchSignals();
     } catch (err) {
-      if (err.response?.data?.detail) {
-        setError(err.response.data.detail);
-      } else if (err.response?.data) {
-        setError(JSON.stringify(err.response.data));
-      } else {
-        setError("Failed to upload traffic signal Excel file.");
-      }
+      setError(
+        err.response?.data?.detail ||
+          JSON.stringify(err.response?.data) ||
+          "Failed to upload traffic signal Excel file."
+      );
     } finally {
       setBulkLoading(false);
     }
@@ -200,11 +255,11 @@ function TrafficSignals() {
       resetForm();
       fetchSignals();
     } catch (err) {
-      if (err.response?.data) {
-        setError(JSON.stringify(err.response.data));
-      } else {
-        setError("Failed to save traffic signal.");
-      }
+      setError(
+        err.response?.data?.detail ||
+          JSON.stringify(err.response?.data) ||
+          "Failed to save traffic signal."
+      );
     } finally {
       setLoading(false);
     }
@@ -248,11 +303,11 @@ function TrafficSignals() {
       setMessage("Traffic signal deleted successfully.");
       fetchSignals();
     } catch (err) {
-      if (err.response?.data) {
-        setError(JSON.stringify(err.response.data));
-      } else {
-        setError("Failed to delete traffic signal.");
-      }
+      setError(
+        err.response?.data?.detail ||
+          JSON.stringify(err.response?.data) ||
+          "Failed to delete traffic signal."
+      );
     }
   };
 
@@ -268,11 +323,19 @@ function TrafficSignals() {
   return (
     <Layout>
       <div className="page">
-        <h1>Traffic Signal Management</h1>
-        <p>
-          Add, edit, delete, bulk upload, export, and assign junctions to traffic
-          police users.
-        </p>
+        <div className="dashboard-hero">
+          <div>
+            <h1>{pageTitle}</h1>
+            <p>{pageDescription}</p>
+          </div>
+
+          <button type="button" className="secondary-btn" onClick={fetchSignals}>
+            Refresh
+          </button>
+        </div>
+
+        {message && <div className="success-box">{message}</div>}
+        {error && <div className="error-box">{error}</div>}
 
         <div className="hospital-bulk-card">
           <div>
@@ -332,8 +395,8 @@ function TrafficSignals() {
                       <li key={`${item.row}-${item.id}`}>
                         Row {item.row}: {item.junction_name} ({item.lat},{" "}
                         {item.lng})
-                        {item.police_username
-                          ? ` - Police: ${item.police_username}`
+                        {item.police_employee_code
+                          ? ` - Police ID: ${item.police_employee_code}`
                           : ""}
                       </li>
                     ))}
@@ -348,8 +411,8 @@ function TrafficSignals() {
                   <ul>
                     {bulkResult.errors.map((item, index) => (
                       <li key={`${item.row}-${index}`}>
-                        Row {item.row}:{" "}
-                        {item.junction_name || "Unknown Signal"} -{" "}
+                        Row {item.row}: {item.junction_name || "Unknown Signal"}{" "}
+                        -{" "}
                         {typeof item.error === "string"
                           ? item.error
                           : JSON.stringify(item.error)}
@@ -364,9 +427,6 @@ function TrafficSignals() {
 
         <div className="form-card">
           <h2>{editingId ? "Edit Traffic Signal" : "Add Traffic Signal"}</h2>
-
-          {message && <div className="success-box">{message}</div>}
-          {error && <div className="error-box">{error}</div>}
 
           <form onSubmit={handleSubmit} className="data-form">
             <div>
@@ -428,10 +488,16 @@ function TrafficSignals() {
                 <option value="">No Police Assigned</option>
                 {policeUsers.map((user) => (
                   <option key={user.id} value={user.id}>
-                    {user.full_name || user.username} ({user.username})
+                    {getPoliceDisplayName(user)} ({getPoliceLoginId(user)})
                   </option>
                 ))}
               </select>
+              {isHeadPolice && policeUsers.length === 0 && (
+                <small className="helper-text">
+                  Police assignment list is not available for this account. You
+                  can still create the signal without assigning police.
+                </small>
+              )}
             </div>
 
             <div>
@@ -491,7 +557,23 @@ function TrafficSignals() {
         </div>
 
         <div className="table-card">
-          <h2>Traffic Signal List</h2>
+          <div className="dashboard-table-header">
+            <div>
+              <h2>Traffic Signal List</h2>
+              <p>
+                Total Signals: {signals.length} | Showing:{" "}
+                {filteredSignals.length}
+              </p>
+            </div>
+
+            <input
+              type="text"
+              className="search-input"
+              placeholder="Search signal, road, police, mode..."
+              value={searchText}
+              onChange={(event) => setSearchText(event.target.value)}
+            />
+          </div>
 
           <table>
             <thead>
@@ -510,14 +592,14 @@ function TrafficSignals() {
             </thead>
 
             <tbody>
-              {signals.length === 0 ? (
+              {filteredSignals.length === 0 ? (
                 <tr>
                   <td colSpan="10" className="empty-cell">
                     No traffic signals found.
                   </td>
                 </tr>
               ) : (
-                signals.map((signal) => (
+                filteredSignals.map((signal) => (
                   <tr key={signal.id}>
                     <td>{signal.junction_name}</td>
                     <td>{signal.road_label || "-"}</td>
@@ -527,11 +609,9 @@ function TrafficSignals() {
                       {signal.police_name ? (
                         <>
                           {signal.police_name}
-                          {signal.police_username && (
-                            <small className="helper-text">
-                              @{signal.police_username}
-                            </small>
-                          )}
+                          <small className="helper-text">
+                            {getSignalPoliceLoginId(signal)}
+                          </small>
                         </>
                       ) : (
                         "-"
@@ -558,6 +638,7 @@ function TrafficSignals() {
                     <td>{signal.is_active ? "Active" : "Inactive"}</td>
                     <td>
                       <button
+                        type="button"
                         className="secondary-btn"
                         onClick={() => openSignalInGoogleMaps(signal)}
                       >
@@ -567,6 +648,7 @@ function TrafficSignals() {
                     <td>
                       <div className="action-buttons">
                         <button
+                          type="button"
                           className="edit-btn"
                           onClick={() => handleEdit(signal)}
                         >
@@ -574,6 +656,7 @@ function TrafficSignals() {
                         </button>
 
                         <button
+                          type="button"
                           className="danger-btn"
                           onClick={() => handleDelete(signal.id)}
                         >

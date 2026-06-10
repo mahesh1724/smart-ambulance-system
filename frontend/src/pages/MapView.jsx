@@ -21,8 +21,18 @@ function MapView() {
     : currentUser?.role || storedRole;
 
   const isPolice = role === "police";
+  const isHeadPolice = role === "head_police";
+  const isHeadAmbulances = role === "head_ambulances";
+  const isHeadHospitals = role === "head_hospitals";
+  const isAdminOrDispatcher = role === "admin" || role === "dispatcher";
 
   const defaultCenter = [16.5062, 80.648];
+
+  const normalizeList = (data) => {
+    if (Array.isArray(data)) return data;
+    if (Array.isArray(data?.results)) return data.results;
+    return [];
+  };
 
   const fetchCurrentUser = async () => {
     try {
@@ -40,55 +50,139 @@ function MapView() {
 
     try {
       const freshUser = await fetchCurrentUser();
+      const freshRole = freshUser?.is_superuser
+        ? "admin"
+        : freshUser?.role || role;
 
-      if (isPolice || freshUser?.role === "police") {
+      if (freshRole === "police") {
         const [tripResult, signalResult] = await Promise.allSettled([
           api.get("/trips/"),
           api.get("/signals/"),
         ]);
 
-        if (tripResult.status === "fulfilled") {
-          setTrips(tripResult.value.data);
-        } else {
-          setTrips([]);
-        }
+        setTrips(
+          tripResult.status === "fulfilled"
+            ? normalizeList(tripResult.value.data)
+            : []
+        );
 
-        if (signalResult.status === "fulfilled") {
-          setSignals(signalResult.value.data);
-        } else {
-          setSignals([]);
-        }
+        setSignals(
+          signalResult.status === "fulfilled"
+            ? normalizeList(signalResult.value.data)
+            : []
+        );
 
         setAmbulances([]);
         setHospitals([]);
         return;
       }
 
-      const [
-        ambulanceResult,
-        hospitalResult,
-        signalResult,
-        tripResult,
-      ] = await Promise.allSettled([
-        api.get("/ambulances/"),
-        api.get("/hospitals/"),
-        api.get("/signals/"),
-        api.get("/trips/"),
-      ]);
+      if (freshRole === "head_police") {
+        const [signalResult, tripResult] = await Promise.allSettled([
+          api.get("/signals/"),
+          api.get("/trips/"),
+        ]);
+
+        const allSignals =
+          signalResult.status === "fulfilled"
+            ? normalizeList(signalResult.value.data)
+            : [];
+
+        setSignals(allSignals.filter((signal) => signal.is_active));
+        setTrips(
+          tripResult.status === "fulfilled"
+            ? normalizeList(tripResult.value.data)
+            : []
+        );
+        setAmbulances([]);
+        setHospitals([]);
+        return;
+      }
+
+      if (freshRole === "head_ambulances") {
+        const [ambulanceResult, tripResult] = await Promise.allSettled([
+          api.get("/ambulances/"),
+          api.get("/trips/"),
+        ]);
+
+        const allAmbulances =
+          ambulanceResult.status === "fulfilled"
+            ? normalizeList(ambulanceResult.value.data)
+            : [];
+
+        setAmbulances(
+          allAmbulances.filter((ambulance) => {
+            const hasLocation = ambulance.current_lat && ambulance.current_lng;
+            const status = String(ambulance.status || "").toLowerCase();
+            return hasLocation && status !== "offline" && status !== "inactive";
+          })
+        );
+
+        setTrips(
+          tripResult.status === "fulfilled"
+            ? normalizeList(tripResult.value.data)
+            : []
+        );
+        setHospitals([]);
+        setSignals([]);
+        return;
+      }
+
+      if (freshRole === "head_hospitals") {
+        const [hospitalResult, tripResult] = await Promise.allSettled([
+          api.get("/hospitals/"),
+          api.get("/trips/"),
+        ]);
+
+        const allHospitals =
+          hospitalResult.status === "fulfilled"
+            ? normalizeList(hospitalResult.value.data)
+            : [];
+
+        setHospitals(
+          allHospitals.filter((hospital) => hospital.lat && hospital.lng)
+        );
+        setTrips(
+          tripResult.status === "fulfilled"
+            ? normalizeList(tripResult.value.data)
+            : []
+        );
+        setAmbulances([]);
+        setSignals([]);
+        return;
+      }
+
+      const [ambulanceResult, hospitalResult, signalResult, tripResult] =
+        await Promise.allSettled([
+          api.get("/ambulances/"),
+          api.get("/hospitals/"),
+          api.get("/signals/"),
+          api.get("/trips/"),
+        ]);
 
       setAmbulances(
-        ambulanceResult.status === "fulfilled" ? ambulanceResult.value.data : []
+        ambulanceResult.status === "fulfilled"
+          ? normalizeList(ambulanceResult.value.data)
+          : []
       );
 
       setHospitals(
-        hospitalResult.status === "fulfilled" ? hospitalResult.value.data : []
+        hospitalResult.status === "fulfilled"
+          ? normalizeList(hospitalResult.value.data)
+          : []
       );
 
       setSignals(
-        signalResult.status === "fulfilled" ? signalResult.value.data : []
+        signalResult.status === "fulfilled"
+          ? normalizeList(signalResult.value.data)
+          : []
       );
 
-      setTrips(tripResult.status === "fulfilled" ? tripResult.value.data : []);
+      setTrips(
+        tripResult.status === "fulfilled"
+          ? normalizeList(tripResult.value.data)
+          : []
+      );
     } catch (err) {
       setError("Failed to load map data.");
     }
@@ -123,12 +217,18 @@ function MapView() {
       : null;
 
   const activeTrips = trips.filter(
-    (trip) => !["closed", "cancelled"].includes(trip.status)
+    (trip) => !["closed", "cancelled", "arrived"].includes(trip.status)
   );
 
   const ambulanceMarkers = ambulances.filter(
     (ambulance) => ambulance.current_lat && ambulance.current_lng
   );
+
+  const hospitalMarkers = hospitals.filter(
+    (hospital) => hospital.lat && hospital.lng
+  );
+
+  const signalMarkers = signals.filter((signal) => signal.lat && signal.lng);
 
   const policeTripAmbulanceMarkers = activeTrips.filter(
     (trip) => trip.ambulance_current_lat && trip.ambulance_current_lng
@@ -160,6 +260,8 @@ function MapView() {
   }, [activeTrips]);
 
   const activeTripRoutes = useMemo(() => {
+    if (isHeadHospitals) return [];
+
     return activeTrips.map((trip) => {
       let routePoints = [];
 
@@ -178,7 +280,13 @@ function MapView() {
         }
       }
 
-      if (routePoints.length === 0) {
+      if (
+        routePoints.length === 0 &&
+        trip.pickup_lat &&
+        trip.pickup_lng &&
+        trip.hospital_lat &&
+        trip.hospital_lng
+      ) {
         routePoints = [
           [Number(trip.pickup_lat), Number(trip.pickup_lng)],
           [Number(trip.hospital_lat), Number(trip.hospital_lng)],
@@ -190,7 +298,7 @@ function MapView() {
         routePoints,
       };
     });
-  }, [activeTrips]);
+  }, [activeTrips, isHeadHospitals]);
 
   const mapCenter = useMemo(() => {
     if (isPolice && policeLocation) {
@@ -204,8 +312,8 @@ function MapView() {
       ];
     }
 
-    if (isPolice && signals.length > 0) {
-      return [Number(signals[0].lat), Number(signals[0].lng)];
+    if ((isPolice || isHeadPolice) && signalMarkers.length > 0) {
+      return [Number(signalMarkers[0].lat), Number(signalMarkers[0].lng)];
     }
 
     if (isPolice && policeRouteSignals.length > 0) {
@@ -215,6 +323,17 @@ function MapView() {
       ];
     }
 
+    if (isHeadAmbulances && ambulanceMarkers.length > 0) {
+      return [
+        Number(ambulanceMarkers[0].current_lat),
+        Number(ambulanceMarkers[0].current_lng),
+      ];
+    }
+
+    if (isHeadHospitals && hospitalMarkers.length > 0) {
+      return [Number(hospitalMarkers[0].lat), Number(hospitalMarkers[0].lng)];
+    }
+
     if (ambulanceMarkers.length > 0) {
       return [
         Number(ambulanceMarkers[0].current_lat),
@@ -222,32 +341,68 @@ function MapView() {
       ];
     }
 
+    if (hospitalMarkers.length > 0) {
+      return [Number(hospitalMarkers[0].lat), Number(hospitalMarkers[0].lng)];
+    }
+
+    if (signalMarkers.length > 0) {
+      return [Number(signalMarkers[0].lat), Number(signalMarkers[0].lng)];
+    }
+
     return defaultCenter;
   }, [
     isPolice,
+    isHeadPolice,
+    isHeadAmbulances,
+    isHeadHospitals,
     policeLocation,
     policeTripAmbulanceMarkers,
-    signals,
+    signalMarkers,
     policeRouteSignals,
     ambulanceMarkers,
+    hospitalMarkers,
   ]);
+
+  const pageTitle = () => {
+    if (isPolice) return "Traffic Police Live Map";
+    if (isHeadPolice) return "Head Police Live Map";
+    if (isHeadAmbulances) return "Head Ambulances Live Map";
+    if (isHeadHospitals) return "Head Hospitals Live Map";
+    return "Live Operations Map";
+  };
+
+  const pageDescription = () => {
+    if (isPolice) {
+      return "Monitor your duty location, assigned signals, ambulance live location, and route alerts.";
+    }
+
+    if (isHeadPolice) {
+      return "Monitor all active traffic signals and active emergency routes.";
+    }
+
+    if (isHeadAmbulances) {
+      return "Monitor all active ambulances with live locations.";
+    }
+
+    if (isHeadHospitals) {
+      return "Monitor all hospitals on the live map.";
+    }
+
+    return "Monitor ambulance live locations, hospitals, traffic signals, and active emergency routes.";
+  };
+
+  const showAmbulances = isAdminOrDispatcher || isHeadAmbulances;
+  const showHospitals = isAdminOrDispatcher || isHeadHospitals;
+  const showSignals = isAdminOrDispatcher || isHeadPolice || isPolice;
+  const showRoutes = isAdminOrDispatcher || isHeadAmbulances || isHeadPolice || isPolice;
+  const showPickups = showRoutes;
+  const showTripTable = !isHeadHospitals;
 
   return (
     <Layout>
       <div className="page">
-        <h1>{isPolice ? "Traffic Police Live Map" : "Live Operations Map"}</h1>
-
-        {isPolice ? (
-          <p>
-            Monitor your duty location, assigned signals, ambulance live
-            location, and route alerts.
-          </p>
-        ) : (
-          <p>
-            Monitor ambulance live locations, hospitals, traffic signals, and
-            active emergency routes.
-          </p>
-        )}
+        <h1>{pageTitle()}</h1>
+        <p>{pageDescription()}</p>
 
         {error && <div className="error-box">{error}</div>}
 
@@ -273,24 +428,37 @@ function MapView() {
             </div>
           )}
 
-          <div className="map-summary-card">
-            <h3>Ambulances on Map</h3>
-            <p>
-              {isPolice
-                ? policeTripAmbulanceMarkers.length
-                : ambulanceMarkers.length}
-            </p>
-          </div>
+          {(isAdminOrDispatcher || isHeadAmbulances || isPolice) && (
+            <div className="map-summary-card">
+              <h3>Ambulances on Map</h3>
+              <p>
+                {isPolice
+                  ? policeTripAmbulanceMarkers.length
+                  : ambulanceMarkers.length}
+              </p>
+            </div>
+          )}
 
-          <div className="map-summary-card">
-            <h3>{isPolice ? "Assigned Signals" : "Traffic Signals"}</h3>
-            <p>{isPolice ? signals.length : signals.length}</p>
-          </div>
+          {(isAdminOrDispatcher || isHeadHospitals) && (
+            <div className="map-summary-card">
+              <h3>Hospitals on Map</h3>
+              <p>{hospitalMarkers.length}</p>
+            </div>
+          )}
 
-          <div className="map-summary-card">
-            <h3>Active Trips</h3>
-            <p>{activeTrips.length}</p>
-          </div>
+          {(isAdminOrDispatcher || isHeadPolice || isPolice) && (
+            <div className="map-summary-card">
+              <h3>{isHeadPolice ? "Active Police Signals" : "Traffic Signals"}</h3>
+              <p>{signalMarkers.length}</p>
+            </div>
+          )}
+
+          {!isHeadHospitals && (
+            <div className="map-summary-card">
+              <h3>Active Trips</h3>
+              <p>{activeTrips.length}</p>
+            </div>
+          )}
 
           <div className="map-summary-card">
             <h3>Auto Refresh</h3>
@@ -300,11 +468,11 @@ function MapView() {
 
         <div className="map-legend">
           {isPolice && <span>👮 Police Live Location</span>}
-          <span>🚑 Ambulance</span>
-          <span>📍 Pickup</span>
-          {!isPolice && <span>🏥 Hospital</span>}
-          <span>🚦 Traffic Signal</span>
-          <span>🛣️ Active Route</span>
+          {(showAmbulances || isPolice) && <span>🚑 Ambulance</span>}
+          {showPickups && <span>📍 Pickup</span>}
+          {showHospitals && <span>🏥 Hospital</span>}
+          {showSignals && <span>🚦 Traffic Signal</span>}
+          {showRoutes && <span>🛣️ Active Route</span>}
           <span>Auto-refresh: 5 seconds</span>
         </div>
 
@@ -344,31 +512,38 @@ function MapView() {
               </Marker>
             )}
 
-            {activeTripRoutes.map((item) => (
-              <Polyline
-                key={`route-${item.trip.id}`}
-                positions={item.routePoints}
-              />
-            ))}
+            {showRoutes &&
+              activeTripRoutes.map(
+                (item) =>
+                  item.routePoints.length > 0 && (
+                    <Polyline
+                      key={`route-${item.trip.id}`}
+                      positions={item.routePoints}
+                    />
+                  )
+              )}
 
-            {activeTrips.map((trip) => (
-              <Marker
-                key={`pickup-${trip.id}`}
-                position={[Number(trip.pickup_lat), Number(trip.pickup_lng)]}
-              >
-                <Popup>
-                  <b>📍 Pickup</b>
-                  <br />
-                  Ambulance: {trip.ambulance_number}
-                  <br />
-                  Pickup: {trip.pickup_address}
-                  <br />
-                  Hospital: {trip.hospital_name}
-                </Popup>
-              </Marker>
-            ))}
+            {showPickups &&
+              activeTrips
+                .filter((trip) => trip.pickup_lat && trip.pickup_lng)
+                .map((trip) => (
+                  <Marker
+                    key={`pickup-${trip.id}`}
+                    position={[Number(trip.pickup_lat), Number(trip.pickup_lng)]}
+                  >
+                    <Popup>
+                      <b>📍 Pickup</b>
+                      <br />
+                      Ambulance: {trip.ambulance_number || "-"}
+                      <br />
+                      Pickup: {trip.pickup_address || "-"}
+                      <br />
+                      Hospital: {trip.hospital_name || "-"}
+                    </Popup>
+                  </Marker>
+                ))}
 
-            {!isPolice &&
+            {showAmbulances &&
               ambulanceMarkers.map((ambulance) => (
                 <Marker
                   key={`ambulance-${ambulance.id}`}
@@ -419,8 +594,8 @@ function MapView() {
                 </Marker>
               ))}
 
-            {!isPolice &&
-              hospitals.map((hospital) => (
+            {showHospitals &&
+              hospitalMarkers.map((hospital) => (
                 <Marker
                   key={`hospital-${hospital.id}`}
                   position={[Number(hospital.lat), Number(hospital.lng)]}
@@ -439,26 +614,29 @@ function MapView() {
                 </Marker>
               ))}
 
-            {signals.map((signal) => (
-              <Marker
-                key={`signal-${signal.id}`}
-                position={[Number(signal.lat), Number(signal.lng)]}
-              >
-                <Popup>
-                  <b>🚦 {isPolice ? "Assigned Signal" : "Traffic Signal"}</b>
-                  <br />
-                  Junction: {signal.junction_name}
-                  <br />
-                  Road: {signal.road_label || "-"}
-                  <br />
-                  Police: {signal.police_name || "-"}
-                  <br />
-                  Mode: {signal.control_mode}
-                  <br />
-                  Active: {signal.is_active ? "Yes" : "No"}
-                </Popup>
-              </Marker>
-            ))}
+            {showSignals &&
+              signalMarkers.map((signal) => (
+                <Marker
+                  key={`signal-${signal.id}`}
+                  position={[Number(signal.lat), Number(signal.lng)]}
+                >
+                  <Popup>
+                    <b>
+                      🚦 {isHeadPolice ? "Active Police Signal" : "Traffic Signal"}
+                    </b>
+                    <br />
+                    Junction: {signal.junction_name}
+                    <br />
+                    Road: {signal.road_label || "-"}
+                    <br />
+                    Police: {signal.police_name || "-"}
+                    <br />
+                    Mode: {signal.control_mode}
+                    <br />
+                    Active: {signal.is_active ? "Yes" : "No"}
+                  </Popup>
+                </Marker>
+              ))}
 
             {isPolice &&
               policeRouteSignals.map((signal) => (
@@ -485,67 +663,223 @@ function MapView() {
           </MapContainer>
         </div>
 
-        <div className="table-card">
-          <h2>{isPolice ? "Police Route Trip Summary" : "Active Trip Summary"}</h2>
+        {isHeadHospitals && (
+          <div className="table-card">
+            <h2>Hospital Summary</h2>
 
-          <table>
-            <thead>
-              <tr>
-                <th>Ambulance</th>
-                <th>Hospital</th>
-                <th>Severity</th>
-                <th>Status</th>
-                <th>ETA</th>
-                <th>Route Distance</th>
-                <th>Route Signals</th>
-                <th>Pickup</th>
-              </tr>
-            </thead>
-
-            <tbody>
-              {activeTrips.length === 0 ? (
+            <table>
+              <thead>
                 <tr>
-                  <td colSpan="8" className="empty-cell">
-                    No active trips.
-                  </td>
+                  <th>Hospital</th>
+                  <th>Beds</th>
+                  <th>Trauma Ready</th>
+                  <th>Status</th>
+                  <th>Latitude</th>
+                  <th>Longitude</th>
                 </tr>
-              ) : (
-                activeTrips.map((trip) => (
-                  <tr key={trip.id}>
-                    <td>{trip.ambulance_number}</td>
-                    <td>{trip.hospital_name}</td>
-                    <td>
-                      <span className={`status-badge ${trip.severity}`}>
-                        {trip.severity}
-                      </span>
+              </thead>
+
+              <tbody>
+                {hospitalMarkers.length === 0 ? (
+                  <tr>
+                    <td colSpan="6" className="empty-cell">
+                      No hospitals found on map.
                     </td>
-                    <td>
-                      <span className={`status-badge ${trip.status}`}>
-                        {trip.status.replaceAll("_", " ")}
-                      </span>
-                    </td>
-                    <td>
-                      {trip.estimated_arrival_minutes
-                        ? `${trip.estimated_arrival_minutes} min`
-                        : "-"}
-                    </td>
-                    <td>
-                      {trip.route_distance_km
-                        ? `${trip.route_distance_km} km`
-                        : "-"}
-                    </td>
-                    <td>
-                      {trip.route_signals?.length
-                        ? `${trip.route_signals.length} signal(s)`
-                        : "-"}
-                    </td>
-                    <td>{trip.pickup_address}</td>
                   </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+                ) : (
+                  hospitalMarkers.map((hospital) => (
+                    <tr key={hospital.id}>
+                      <td>{hospital.name}</td>
+                      <td>{hospital.emergency_beds_available ?? "-"}</td>
+                      <td>{hospital.trauma_ready ? "Yes" : "No"}</td>
+                      <td>
+                        <span className={`status-badge ${hospital.status}`}>
+                          {hospital.status || "-"}
+                        </span>
+                      </td>
+                      <td>{hospital.lat}</td>
+                      <td>{hospital.lng}</td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {isHeadPolice && (
+          <div className="table-card">
+            <h2>Active Police Signals</h2>
+
+            <table>
+              <thead>
+                <tr>
+                  <th>Junction</th>
+                  <th>Road</th>
+                  <th>Police</th>
+                  <th>Police Duty</th>
+                  <th>Control Mode</th>
+                  <th>Status</th>
+                  <th>Latitude</th>
+                  <th>Longitude</th>
+                </tr>
+              </thead>
+
+              <tbody>
+                {signalMarkers.length === 0 ? (
+                  <tr>
+                    <td colSpan="8" className="empty-cell">
+                      No active traffic signals found.
+                    </td>
+                  </tr>
+                ) : (
+                  signalMarkers.map((signal) => (
+                    <tr key={signal.id}>
+                      <td>{signal.junction_name}</td>
+                      <td>{signal.road_label || "-"}</td>
+                      <td>{signal.police_name || "-"}</td>
+                      <td>
+                        {signal.police_user ? (
+                          <span
+                            className={
+                              signal.police_is_on_duty ? "check-ok" : "check-bad"
+                            }
+                          >
+                            {signal.police_is_on_duty ? "On Duty" : "Off Duty"}
+                          </span>
+                        ) : (
+                          "-"
+                        )}
+                      </td>
+                      <td>
+                        <span className={`status-badge ${signal.control_mode}`}>
+                          {signal.control_mode || "-"}
+                        </span>
+                      </td>
+                      <td>{signal.is_active ? "Active" : "Inactive"}</td>
+                      <td>{signal.lat}</td>
+                      <td>{signal.lng}</td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {isHeadAmbulances && (
+          <div className="table-card">
+            <h2>Active Ambulances</h2>
+
+            <table>
+              <thead>
+                <tr>
+                  <th>Vehicle</th>
+                  <th>Type</th>
+                  <th>Status</th>
+                  <th>Driver</th>
+                  <th>Latitude</th>
+                  <th>Longitude</th>
+                  <th>Last Ping</th>
+                </tr>
+              </thead>
+
+              <tbody>
+                {ambulanceMarkers.length === 0 ? (
+                  <tr>
+                    <td colSpan="7" className="empty-cell">
+                      No active ambulances found on map.
+                    </td>
+                  </tr>
+                ) : (
+                  ambulanceMarkers.map((ambulance) => (
+                    <tr key={ambulance.id}>
+                      <td>{ambulance.vehicle_number || "-"}</td>
+                      <td>{ambulance.ambulance_type || "-"}</td>
+                      <td>
+                        <span className={`status-badge ${ambulance.status}`}>
+                          {ambulance.status || "-"}
+                        </span>
+                      </td>
+                      <td>{ambulance.driver_name || "-"}</td>
+                      <td>{ambulance.current_lat || "-"}</td>
+                      <td>{ambulance.current_lng || "-"}</td>
+                      <td>
+                        {ambulance.last_ping_at
+                          ? new Date(ambulance.last_ping_at).toLocaleString()
+                          : "-"}
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {showTripTable && !isHeadPolice && !isHeadAmbulances && (
+          <div className="table-card">
+            <h2>{isPolice ? "Police Route Trip Summary" : "Active Trip Summary"}</h2>
+
+            <table>
+              <thead>
+                <tr>
+                  <th>Ambulance</th>
+                  <th>Hospital</th>
+                  <th>Severity</th>
+                  <th>Status</th>
+                  <th>ETA</th>
+                  <th>Route Distance</th>
+                  <th>Route Signals</th>
+                  <th>Pickup</th>
+                </tr>
+              </thead>
+
+              <tbody>
+                {activeTrips.length === 0 ? (
+                  <tr>
+                    <td colSpan="8" className="empty-cell">
+                      No active trips.
+                    </td>
+                  </tr>
+                ) : (
+                  activeTrips.map((trip) => (
+                    <tr key={trip.id}>
+                      <td>{trip.ambulance_number}</td>
+                      <td>{trip.hospital_name}</td>
+                      <td>
+                        <span className={`status-badge ${trip.severity}`}>
+                          {trip.severity}
+                        </span>
+                      </td>
+                      <td>
+                        <span className={`status-badge ${trip.status}`}>
+                          {trip.status?.replaceAll("_", " ")}
+                        </span>
+                      </td>
+                      <td>
+                        {trip.estimated_arrival_minutes
+                          ? `${trip.estimated_arrival_minutes} min`
+                          : "-"}
+                      </td>
+                      <td>
+                        {trip.route_distance_km
+                          ? `${trip.route_distance_km} km`
+                          : "-"}
+                      </td>
+                      <td>
+                        {trip.route_signals?.length
+                          ? `${trip.route_signals.length} signal(s)`
+                          : "-"}
+                      </td>
+                      <td>{trip.pickup_address}</td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
     </Layout>
   );
