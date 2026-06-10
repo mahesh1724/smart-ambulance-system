@@ -8,12 +8,12 @@ from django.db import transaction
 from django.utils import timezone
 from rest_framework import viewsets, status
 from rest_framework.decorators import action
-from rest_framework.response import Response
 from rest_framework.exceptions import PermissionDenied, ValidationError
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
 
 from apps.signals.models import TrafficSignal
 from apps.users.models import DriverProfile
-from apps.users.permissions import IsAdminDispatcherDriverOrHospital
 
 from .models import EmergencyTrip, TripRouteSignal
 from .serializers import EmergencyTripSerializer
@@ -122,11 +122,6 @@ def distance_point_to_polyline_meters(point_lat, point_lng, route_points):
 
 
 def get_osrm_route(pickup_lat, pickup_lng, hospital_lat, hospital_lng):
-    """
-    Gets real driving route from OSRM public demo server.
-    If OSRM fails, returns None and fallback route is used.
-    """
-
     try:
         coordinates = f"{pickup_lng},{pickup_lat};{hospital_lng},{hospital_lat}"
 
@@ -235,15 +230,7 @@ def prepare_trip_route(trip):
 
 
 def create_route_signals_for_trip(trip):
-    """
-    Detect active signals near the real road route.
-
-    Rule:
-    Any active signal within 700 meters of the road route is treated as a route signal.
-    Only these route signals will be checked by telemetry.
-    """
-
-    ROUTE_SIGNAL_DISTANCE_METERS = 700
+    ROUTE_SIGNAL_DISTANCE_METERS = 5000
 
     route_data = prepare_trip_route(trip)
     route_points = route_data["route_points"]
@@ -286,6 +273,7 @@ def create_route_signals_for_trip(trip):
 
     for index, item in enumerate(matched_signals, start=1):
         signal = item["signal"]
+
         distance_from_pickup_km = Decimal(
             item["distance_from_pickup"] / 1000
         ).quantize(Decimal("0.01"))
@@ -307,21 +295,27 @@ def create_route_signals_for_trip(trip):
             route_signal.police_user = signal.police_user
             route_signal.sequence_order = index
             route_signal.distance_from_pickup_km = distance_from_pickup_km
+            route_signal.status = TripRouteSignal.STATUS_UPCOMING
+            route_signal.alert_created = False
+
             route_signal.save(
                 update_fields=[
                     "police_user",
                     "sequence_order",
                     "distance_from_pickup_km",
-                    "updated_at",
+                    "status",
+                    "alert_created",
                 ]
             )
+
+            created_route_signals.append(route_signal)
 
     return created_route_signals
 
 
 class EmergencyTripViewSet(viewsets.ModelViewSet):
     serializer_class = EmergencyTripSerializer
-    permission_classes = [IsAdminDispatcherDriverOrHospital]
+    permission_classes = [IsAuthenticated]
 
     ACTIVE_TRIP_STATUSES = [
         EmergencyTrip.STATUS_CREATED,
@@ -338,6 +332,12 @@ class EmergencyTripViewSet(viewsets.ModelViewSet):
         EmergencyTrip.STATUS_ARRIVED,
         EmergencyTrip.STATUS_CLOSED,
         EmergencyTrip.STATUS_CANCELLED,
+    ]
+
+    DEPARTMENT_HEAD_ROLES = [
+        "head_ambulances",
+        "head_hospitals",
+        "head_police",
     ]
 
     def get_queryset(self):
@@ -359,7 +359,13 @@ class EmergencyTripViewSet(viewsets.ModelViewSet):
             .order_by("-created_at")
         )
 
-        if user.is_superuser or user.role in ["admin", "dispatcher"]:
+        if user.is_superuser or user.role in [
+            "admin",
+            "dispatcher",
+            "head_ambulances",
+            "head_hospitals",
+            "head_police",
+        ]:
             return base_queryset
 
         if user.role == "driver":
@@ -474,14 +480,26 @@ class EmergencyTripViewSet(viewsets.ModelViewSet):
                 }
             )
 
-    def reserve_hospital_bed(self, hospital):
-        """
-        Reserve one emergency bed when a trip is created.
-        This must run inside transaction.atomic().
-        """
-
+    def validate_destination_hospital_available(self, hospital):
         if not hospital:
             raise PermissionDenied("Destination hospital is required.")
+
+        hospital_on_hold_status = getattr(hospital, "STATUS_ON_HOLD", "on_hold")
+
+        if getattr(hospital, "is_on_hold", False) or hospital.status == hospital_on_hold_status:
+            reason = getattr(hospital, "hold_reason", "") or "Complaint/hold active."
+
+            raise PermissionDenied(
+                (
+                    f"Cannot create trip. {hospital.name} is currently ON HOLD. "
+                    f"Reason: {reason}"
+                )
+            )
+
+        if hospital.status == hospital.STATUS_INACTIVE:
+            raise PermissionDenied(
+                f"Cannot create trip. {hospital.name} is inactive."
+            )
 
         if hospital.emergency_beds_available <= 0:
             raise PermissionDenied(
@@ -490,6 +508,9 @@ class EmergencyTripViewSet(viewsets.ModelViewSet):
                     "available. Please select another hospital."
                 )
             )
+
+    def reserve_hospital_bed(self, hospital):
+        self.validate_destination_hospital_available(hospital)
 
         hospital.emergency_beds_available -= 1
 
@@ -507,29 +528,14 @@ class EmergencyTripViewSet(viewsets.ModelViewSet):
         return hospital
 
     def create(self, request, *args, **kwargs):
-        """
-        Main trip creation endpoint used by Trips.jsx.
-
-        Driver:
-        - Creates trip
-        - Uses assigned ambulance
-        - Then frontend starts live tracking automatically
-
-        Admin/dispatcher/hospital:
-        - Can create trip for selected ambulance
-        - But selected ambulance driver must be On Duty and verified
-
-        No telemetry or alert is created here.
-        Telemetry and alerts are automatic through /api/v1/telemetry/.
-
-        Hospital bed rule:
-        - Only hospitals with beds > 0 are allowed
-        - One bed is reserved automatically when trip is created
-        - Bed release is manual from hospital/admin bed update flow
-        """
-
         user = request.user
         data = request.data.copy()
+
+        if user.role in self.DEPARTMENT_HEAD_ROLES:
+            return Response(
+                {"detail": "Department heads can only view emergency trips."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
 
         if user.role == "police":
             return Response(
@@ -590,9 +596,9 @@ class EmergencyTripViewSet(viewsets.ModelViewSet):
 
         with transaction.atomic():
             locked_hospital = (
-                destination_hospital.__class__.objects
-                .select_for_update()
-                .get(id=destination_hospital.id)
+                destination_hospital.__class__.objects.select_for_update().get(
+                    id=destination_hospital.id
+                )
             )
 
             self.reserve_hospital_bed(locked_hospital)
@@ -604,6 +610,9 @@ class EmergencyTripViewSet(viewsets.ModelViewSet):
                 started_at=timezone.now(),
                 hospital_bed_reserved=True,
             )
+
+            ambulance.status = ambulance.STATUS_DISPATCHED
+            ambulance.save(update_fields=["status", "updated_at"])
 
         created_route_signals = create_route_signals_for_trip(trip)
 
@@ -623,9 +632,6 @@ class EmergencyTripViewSet(viewsets.ModelViewSet):
         )
 
     def perform_create(self, serializer):
-        """
-        Disabled because create() handles the full custom creation flow.
-        """
         raise NotImplementedError("Use create() method for trip creation.")
 
     @action(detail=True, methods=["patch"], url_path="status")
@@ -633,6 +639,12 @@ class EmergencyTripViewSet(viewsets.ModelViewSet):
         trip = self.get_object()
         user = request.user
         new_status = request.data.get("status")
+
+        if user.role in self.DEPARTMENT_HEAD_ROLES:
+            return Response(
+                {"error": "Department heads can only view emergency trips."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
 
         if trip.status in self.LOCKED_TRIP_STATUSES:
             return Response(
@@ -707,9 +719,8 @@ class EmergencyTripViewSet(viewsets.ModelViewSet):
                 ]
             )
 
-            # IMPORTANT FIX:
-            # Once trip is fully closed/cancelled, ambulance becomes available again.
             if new_status in [
+                EmergencyTrip.STATUS_ARRIVED,
                 EmergencyTrip.STATUS_CLOSED,
                 EmergencyTrip.STATUS_CANCELLED,
             ]:
@@ -717,20 +728,25 @@ class EmergencyTripViewSet(viewsets.ModelViewSet):
                 ambulance.status = ambulance.STATUS_AVAILABLE
                 ambulance.save(update_fields=["status", "updated_at"])
 
-                # Also complete linked booking if this trip came from public booking.
                 try:
                     from apps.bookings.models import AmbulanceBooking
 
                     AmbulanceBooking.objects.filter(emergency_trip=trip).update(
-                        status=AmbulanceBooking.STATUS_COMPLETED
-                        if new_status == EmergencyTrip.STATUS_CLOSED
-                        else AmbulanceBooking.STATUS_CANCELLED_BY_ADMIN,
-                        completed_at=timezone.now()
-                        if new_status == EmergencyTrip.STATUS_CLOSED
-                        else None,
-                        cancelled_at=timezone.now()
-                        if new_status == EmergencyTrip.STATUS_CANCELLED
-                        else None,
+                        status=(
+                            AmbulanceBooking.STATUS_COMPLETED
+                            if new_status == EmergencyTrip.STATUS_CLOSED
+                            else AmbulanceBooking.STATUS_CANCELLED_BY_ADMIN
+                        ),
+                        completed_at=(
+                            timezone.now()
+                            if new_status == EmergencyTrip.STATUS_CLOSED
+                            else None
+                        ),
+                        cancelled_at=(
+                            timezone.now()
+                            if new_status == EmergencyTrip.STATUS_CANCELLED
+                            else None
+                        ),
                         updated_at=timezone.now(),
                     )
                 except Exception:
@@ -742,9 +758,10 @@ class EmergencyTripViewSet(viewsets.ModelViewSet):
             {
                 **serializer.data,
                 "message": (
-                    "Trip status updated successfully. "
-                    "Ambulance is now available again."
-                    if new_status in [
+                    "Trip status updated successfully. Ambulance is now available again."
+                    if new_status
+                    in [
+                        EmergencyTrip.STATUS_ARRIVED,
                         EmergencyTrip.STATUS_CLOSED,
                         EmergencyTrip.STATUS_CANCELLED,
                     ]
@@ -753,3 +770,24 @@ class EmergencyTripViewSet(viewsets.ModelViewSet):
             },
             status=status.HTTP_200_OK,
         )
+
+    def destroy(self, request, *args, **kwargs):
+        user = request.user
+
+        if user.role in self.DEPARTMENT_HEAD_ROLES:
+            return Response(
+                {"detail": "Department heads can only view emergency trips."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        if not (
+            user.is_superuser
+            or user.role == "admin"
+            or user.role == "dispatcher"
+        ):
+            return Response(
+                {"detail": "You do not have permission to delete emergency trips."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        return super().destroy(request, *args, **kwargs)

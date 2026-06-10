@@ -59,10 +59,8 @@ class ContactMessageViewSet(viewsets.ModelViewSet):
             role = CustomUser.ROLE_ADMIN if user.is_superuser else user.role
 
             data["user_type"] = role or ContactMessage.USER_TYPE_UNKNOWN
-            data["user_identifier"] = (
-                user.employee_code or user.username or str(user.id)
-            )
-            data["full_name"] = user.full_name or user.username
+            data["user_identifier"] = user.employee_code or str(user.id)
+            data["full_name"] = user.full_name or user.employee_code or str(user.id)
             data["contact_number"] = user.phone or data.get("contact_number", "")
 
         serializer = self.get_serializer(data=data)
@@ -133,12 +131,15 @@ class ContactMessageViewSet(viewsets.ModelViewSet):
     @action(detail=False, methods=["get"], url_path="summary")
     def summary(self, request):
         total_messages = ContactMessage.objects.count()
+
         new_messages = ContactMessage.objects.filter(
             status=ContactMessage.STATUS_NEW
         ).count()
+
         read_messages = ContactMessage.objects.filter(
             status=ContactMessage.STATUS_READ
         ).count()
+
         resolved_messages = ContactMessage.objects.filter(
             status=ContactMessage.STATUS_RESOLVED
         ).count()

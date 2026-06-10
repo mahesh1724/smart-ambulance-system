@@ -1,7 +1,5 @@
 from io import BytesIO
-import math
 
-from apps.signals.models import TrafficSignal
 from django.http import HttpResponse
 from django.contrib.auth import get_user_model
 from openpyxl import Workbook, load_workbook
@@ -85,7 +83,7 @@ class TrafficSignalViewSet(viewsets.ModelViewSet):
             "road_label",
             "lat",
             "lng",
-            "police_username",
+            "police_employee_code",
             "control_mode",
             "controller_endpoint",
             "is_active",
@@ -96,7 +94,7 @@ class TrafficSignalViewSet(viewsets.ModelViewSet):
             "MG Road, Vijayawada",
             "16.506200",
             "80.648000",
-            "police_benz",
+            "POL-0001",
             "manual",
             "",
             "yes",
@@ -131,9 +129,13 @@ class TrafficSignalViewSet(viewsets.ModelViewSet):
         instruction_sheet.append(["junction_name is required."])
         instruction_sheet.append(["road_label is optional but recommended."])
         instruction_sheet.append(["lat and lng are required."])
-        instruction_sheet.append(["police_username is optional."])
-        instruction_sheet.append(["police_username must belong to a user with role police."])
-        instruction_sheet.append(["One police user can be assigned to only one traffic signal."])
+        instruction_sheet.append(["police_employee_code is optional."])
+        instruction_sheet.append(
+            ["police_employee_code must belong to a user with role police."]
+        )
+        instruction_sheet.append(
+            ["One police user can be assigned to only one traffic signal."]
+        )
         instruction_sheet.append(["control_mode must be manual, assisted, or automatic."])
         instruction_sheet.append(["controller_endpoint is optional."])
         instruction_sheet.append(["is_active can be yes/no, true/false, or 1/0."])
@@ -200,7 +202,7 @@ class TrafficSignalViewSet(viewsets.ModelViewSet):
 
         optional_headers = [
             "road_label",
-            "police_username",
+            "police_employee_code",
             "control_mode",
             "controller_endpoint",
             "is_active",
@@ -273,12 +275,12 @@ class TrafficSignalViewSet(viewsets.ModelViewSet):
                 continue
 
             police_user = None
-            police_username = row_data.get("police_username")
+            police_employee_code = row_data.get("police_employee_code")
 
-            if police_username:
+            if police_employee_code:
                 try:
                     police_user = User.objects.get(
-                        username=police_username,
+                        employee_code__iexact=police_employee_code,
                         role="police",
                     )
                 except User.DoesNotExist:
@@ -287,7 +289,7 @@ class TrafficSignalViewSet(viewsets.ModelViewSet):
                             "row": row_number,
                             "junction_name": junction_name,
                             "error": (
-                                f"Police user '{police_username}' not found "
+                                f"Police user '{police_employee_code}' not found "
                                 "or user role is not police."
                             ),
                         }
@@ -319,8 +321,8 @@ class TrafficSignalViewSet(viewsets.ModelViewSet):
                             "road_label": signal.road_label or "",
                             "lat": str(signal.lat),
                             "lng": str(signal.lng),
-                            "police_username": (
-                                signal.police_user.username
+                            "police_employee_code": (
+                                signal.police_user.employee_code
                                 if signal.police_user
                                 else ""
                             ),
@@ -372,7 +374,7 @@ class TrafficSignalViewSet(viewsets.ModelViewSet):
             "road_label",
             "lat",
             "lng",
-            "police_username",
+            "police_employee_code",
             "police_name",
             "police_phone",
             "police_is_on_duty",
@@ -401,7 +403,7 @@ class TrafficSignalViewSet(viewsets.ModelViewSet):
                     signal.road_label or "",
                     str(signal.lat),
                     str(signal.lng),
-                    signal.police_user.username if signal.police_user else "",
+                    signal.police_user.employee_code if signal.police_user else "",
                     signal.police_user.full_name if signal.police_user else "",
                     signal.police_user.phone if signal.police_user else "",
                     "yes"

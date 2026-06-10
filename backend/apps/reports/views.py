@@ -16,7 +16,16 @@ class DashboardReportView(APIView):
     def get(self, request):
         user = request.user
 
-        if not (user.is_superuser or user.role in ["admin", "dispatcher"]):
+        allowed_roles = [
+            "admin",
+            "dispatcher",
+            "head_ambulances",
+            "head_hospitals",
+            "head_police",
+            "head_staff",
+        ]
+
+        if not (user.is_superuser or user.role in allowed_roles):
             return Response(
                 {"detail": "You do not have permission to view reports."},
                 status=403,
@@ -29,7 +38,9 @@ class DashboardReportView(APIView):
             "arrived",
         ]
 
-        total_drivers = CustomUser.objects.filter(role=CustomUser.ROLE_DRIVER).count()
+        total_drivers = CustomUser.objects.filter(
+            role=CustomUser.ROLE_DRIVER
+        ).count()
 
         on_duty_drivers_queryset = CustomUser.objects.filter(
             role=CustomUser.ROLE_DRIVER,
@@ -63,7 +74,7 @@ class DashboardReportView(APIView):
             recent_driver_verifications.append(
                 {
                     "id": str(profile.user.id),
-                    "username": profile.user.username,
+                    "employee_code": profile.user.employee_code,
                     "full_name": profile.user.full_name,
                     "phone": profile.user.phone,
                     "aadhaar_verified": profile.aadhaar_verified,
@@ -75,13 +86,15 @@ class DashboardReportView(APIView):
 
         on_duty_drivers = []
 
-        for driver in on_duty_drivers_queryset.order_by("-driver_profile__last_duty_location_at")[:10]:
+        for driver in on_duty_drivers_queryset.order_by(
+            "-driver_profile__last_duty_location_at"
+        )[:10]:
             profile = driver.driver_profile
 
             on_duty_drivers.append(
                 {
                     "id": str(driver.id),
-                    "username": driver.username,
+                    "employee_code": driver.employee_code,
                     "full_name": driver.full_name,
                     "phone": driver.phone,
                     "last_duty_lat": profile.last_duty_lat,
@@ -106,12 +119,16 @@ class DashboardReportView(APIView):
             active_trip_list.append(
                 {
                     "id": str(trip.id),
-                    "ambulance_number": trip.ambulance.vehicle_number
-                    if trip.ambulance
-                    else "-",
-                    "hospital_name": trip.destination_hospital.name
-                    if trip.destination_hospital
-                    else "-",
+                    "ambulance_number": (
+                        trip.ambulance.vehicle_number
+                        if trip.ambulance
+                        else "-"
+                    ),
+                    "hospital_name": (
+                        trip.destination_hospital.name
+                        if trip.destination_hospital
+                        else "-"
+                    ),
                     "severity": trip.severity,
                     "status": trip.status,
                     "estimated_arrival_minutes": trip.estimated_arrival_minutes,
@@ -128,10 +145,10 @@ class DashboardReportView(APIView):
 
             "total_ambulances": Ambulance.objects.count(),
             "available_ambulances": Ambulance.objects.filter(
-                status="available"
+                status=Ambulance.STATUS_AVAILABLE
             ).count(),
             "dispatched_ambulances": Ambulance.objects.filter(
-                status="dispatched"
+                status=Ambulance.STATUS_DISPATCHED
             ).count(),
 
             "total_hospitals": Hospital.objects.count(),

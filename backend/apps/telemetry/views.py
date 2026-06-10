@@ -163,9 +163,7 @@ class AmbulanceTelemetryViewSet(viewsets.ModelViewSet):
         if trip.status not in self.ACTIVE_TRACKING_TRIP_STATUSES:
             return Response(
                 {
-                    "detail": (
-                        "Telemetry can be sent only for an active trip."
-                    )
+                    "detail": "Telemetry can be sent only for an active trip."
                 },
                 status=status.HTTP_400_BAD_REQUEST,
             )
@@ -175,11 +173,16 @@ class AmbulanceTelemetryViewSet(viewsets.ModelViewSet):
         ambulance.current_lat = telemetry.lat
         ambulance.current_lng = telemetry.lng
         ambulance.last_ping_at = timezone.now()
+
+        if trip.status in self.ACTIVE_TRACKING_TRIP_STATUSES:
+            ambulance.status = ambulance.STATUS_DISPATCHED
+
         ambulance.save(
             update_fields=[
                 "current_lat",
                 "current_lng",
                 "last_ping_at",
+                "status",
                 "updated_at",
             ]
         )
@@ -228,7 +231,6 @@ class AmbulanceTelemetryViewSet(viewsets.ModelViewSet):
                         update_fields=[
                             "status",
                             "crossed_at",
-                            "updated_at",
                         ]
                     )
 
@@ -259,7 +261,6 @@ class AmbulanceTelemetryViewSet(viewsets.ModelViewSet):
                         }
                     )
 
-                # Very important:
                 # Once crossed, do not create a new alert for this signal again.
                 continue
 
@@ -287,7 +288,6 @@ class AmbulanceTelemetryViewSet(viewsets.ModelViewSet):
                     update_fields=[
                         "status",
                         "activated_at",
-                        "updated_at",
                     ]
                 )
 
@@ -309,7 +309,7 @@ class AmbulanceTelemetryViewSet(viewsets.ModelViewSet):
                     {
                         "route_signal_id": str(route_signal.id),
                         "signal_name": signal.junction_name,
-                        "reason": "No police user assigned to this signal.",
+                        "reason": "No police assigned to this signal.",
                         "distance_meters": int(distance),
                     }
                 )
@@ -323,8 +323,9 @@ class AmbulanceTelemetryViewSet(viewsets.ModelViewSet):
                     {
                         "route_signal_id": str(route_signal.id),
                         "signal_name": signal.junction_name,
-                        "police_user": police_user.full_name,
-                        "reason": "Assigned police user is off duty.",
+                        "police_name": police_user.full_name,
+                        "police_employee_code": police_user.employee_code,
+                        "reason": "Assigned police is off duty.",
                         "distance_meters": int(distance),
                     }
                 )
@@ -345,7 +346,8 @@ class AmbulanceTelemetryViewSet(viewsets.ModelViewSet):
                     {
                         "route_signal_id": str(route_signal.id),
                         "signal_name": signal.junction_name,
-                        "police_user": police_user.full_name,
+                        "police_name": police_user.full_name,
+                        "police_employee_code": police_user.employee_code,
                         "reason": "Alert already exists for this trip and signal.",
                         "existing_alert_status": existing_alert.alert_status,
                         "distance_meters": int(distance),
@@ -384,7 +386,6 @@ class AmbulanceTelemetryViewSet(viewsets.ModelViewSet):
                 update_fields=[
                     "police_user",
                     "alert_created",
-                    "updated_at",
                 ]
             )
 
@@ -395,7 +396,8 @@ class AmbulanceTelemetryViewSet(viewsets.ModelViewSet):
                     "signal_name": signal.junction_name,
                     "distance_meters": int(distance),
                     "priority_level": alert.priority_level,
-                    "sent_to_user": police_user.full_name,
+                    "sent_to_name": police_user.full_name,
+                    "sent_to_employee_code": police_user.employee_code,
                     "duty_officer_name": (
                         police_user.police_duty_officer_name
                         or police_user.full_name
@@ -406,7 +408,9 @@ class AmbulanceTelemetryViewSet(viewsets.ModelViewSet):
         return Response(
             {
                 "accepted": True,
-                "message": "Driver telemetry accepted and automatic alert check completed.",
+                "message": (
+                    "Driver telemetry accepted and automatic alert check completed."
+                ),
                 "telemetry_id": str(telemetry.id),
                 "trip": str(trip.id),
                 "ambulance": ambulance.vehicle_number,

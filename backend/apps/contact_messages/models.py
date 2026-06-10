@@ -32,7 +32,11 @@ class ContactMessage(models.Model):
         (STATUS_RESOLVED, "Resolved"),
     ]
 
-    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    id = models.UUIDField(
+        primary_key=True,
+        default=uuid.uuid4,
+        editable=False,
+    )
 
     # For staff users
     user = models.ForeignKey(
@@ -54,13 +58,27 @@ class ContactMessage(models.Model):
         max_length=100,
         null=True,
         blank=True,
-        help_text="Employee ID, username, or patient code",
+        help_text="Employee ID or Patient ID",
     )
 
-    full_name = models.CharField(max_length=160, null=True, blank=True)
-    contact_number = models.CharField(max_length=30, null=True, blank=True)
+    full_name = models.CharField(
+        max_length=160,
+        null=True,
+        blank=True,
+    )
 
-    subject = models.CharField(max_length=180, null=True, blank=True)
+    contact_number = models.CharField(
+        max_length=30,
+        null=True,
+        blank=True,
+    )
+
+    subject = models.CharField(
+        max_length=180,
+        null=True,
+        blank=True,
+    )
+
     message = models.TextField()
 
     lat = models.DecimalField(
@@ -83,13 +101,28 @@ class ContactMessage(models.Model):
         default=STATUS_NEW,
     )
 
-    admin_note = models.TextField(null=True, blank=True)
+    admin_note = models.TextField(
+        null=True,
+        blank=True,
+    )
 
-    read_at = models.DateTimeField(null=True, blank=True)
-    resolved_at = models.DateTimeField(null=True, blank=True)
+    read_at = models.DateTimeField(
+        null=True,
+        blank=True,
+    )
 
-    created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
+    resolved_at = models.DateTimeField(
+        null=True,
+        blank=True,
+    )
+
+    created_at = models.DateTimeField(
+        auto_now_add=True,
+    )
+
+    updated_at = models.DateTimeField(
+        auto_now=True,
+    )
 
     class Meta:
         ordering = ["-created_at"]

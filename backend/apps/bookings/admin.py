@@ -28,7 +28,7 @@ class AmbulanceBookingAdmin(admin.ModelAdmin):
         "patient_profile__phone",
         "destination_hospital__name",
         "ambulance__vehicle_number",
-        "driver__username",
+        "driver__employee_code",
         "driver__full_name",
     ]
 

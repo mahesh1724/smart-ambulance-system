@@ -43,4 +43,8 @@ class ContactMessageStatusUpdateSerializer(serializers.Serializer):
             ContactMessage.STATUS_RESOLVED,
         ]
     )
-    admin_note = serializers.CharField(required=False, allow_blank=True)
+
+    admin_note = serializers.CharField(
+        required=False,
+        allow_blank=True,
+    )

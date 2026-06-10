@@ -7,7 +7,7 @@ from .models import CustomUser, DriverProfile
 @admin.register(CustomUser)
 class CustomUserAdmin(UserAdmin):
     list_display = (
-        "username",
+        "employee_code",
         "full_name",
         "email",
         "phone",
@@ -25,41 +25,93 @@ class CustomUserAdmin(UserAdmin):
     )
 
     search_fields = (
-        "username",
+        "employee_code",
         "full_name",
         "email",
         "phone",
     )
 
-    ordering = ("username",)
+    ordering = ("employee_code",)
 
-    fieldsets = UserAdmin.fieldsets + (
+    fieldsets = (
         (
-            "Extra Information",
+            None,
             {
                 "fields": (
-                    "full_name",
-                    "phone",
-                    "role",
-                    "linked_entity_id",
+                    "employee_code",
+                    "password",
                 )
             },
         ),
-    )
-
-    add_fieldsets = UserAdmin.add_fieldsets + (
         (
-            "Extra Information",
+            "Personal Information",
             {
                 "fields": (
                     "full_name",
                     "email",
                     "phone",
-                    "role",
-                    "linked_entity_id",
+                    "profile_picture",
+                    "profile_picture_locked",
                 )
             },
         ),
+        (
+            "Role Information",
+            {
+                "fields": (
+                    "role",
+                    "linked_entity_id",
+                    "created_by",
+                )
+            },
+        ),
+        (
+            "Permissions",
+            {
+                "fields": (
+                    "is_active",
+                    "is_staff",
+                    "is_superuser",
+                    "groups",
+                    "user_permissions",
+                )
+            },
+        ),
+        (
+            "Important Dates",
+            {
+                "fields": (
+                    "last_login",
+                    "date_joined",
+                )
+            },
+        ),
+    )
+
+    add_fieldsets = (
+        (
+            None,
+            {
+                "classes": ("wide",),
+                "fields": (
+                    "employee_code",
+                    "full_name",
+                    "email",
+                    "phone",
+                    "role",
+                    "linked_entity_id",
+                    "password1",
+                    "password2",
+                    "is_active",
+                    "is_staff",
+                    "is_superuser",
+                ),
+            },
+        ),
+    )
+
+    readonly_fields = (
+        "employee_code",
     )
 
 
@@ -74,7 +126,7 @@ class DriverProfileAdmin(admin.ModelAdmin):
     )
 
     search_fields = (
-        "user__username",
+        "user__employee_code",
         "user__full_name",
         "aadhaar_number",
         "pan_card_number",

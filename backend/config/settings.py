@@ -19,10 +19,14 @@ SECRET_KEY = config("SECRET_KEY", default="change-this-secret-key")
 
 DEBUG = config("DEBUG", default=True, cast=bool)
 
-ALLOWED_HOSTS = config(
-    "ALLOWED_HOSTS",
-    default="localhost,127.0.0.1"
-).split(",")
+ALLOWED_HOSTS = [
+    host.strip()
+    for host in config(
+        "ALLOWED_HOSTS",
+        default="localhost,127.0.0.1,0.0.0.0",
+    ).split(",")
+    if host.strip()
+]
 
 
 # APPLICATIONS
@@ -94,8 +98,6 @@ WSGI_APPLICATION = "config.wsgi.application"
 
 
 # DATABASE
-# Local development uses sqlite.
-# Production uses DATABASE_URL from Render PostgreSQL.
 
 DATABASE_URL = config("DATABASE_URL", default="")
 
@@ -112,6 +114,9 @@ else:
         "default": {
             "ENGINE": "django.db.backends.sqlite3",
             "NAME": BASE_DIR / "db.sqlite3",
+            "OPTIONS": {
+                "timeout": 30,
+            },
         }
     }
 
@@ -137,11 +142,8 @@ AUTH_PASSWORD_VALIDATORS = [
 # INTERNATIONALIZATION
 
 LANGUAGE_CODE = "en-us"
-
 TIME_ZONE = "Asia/Kolkata"
-
 USE_I18N = True
-
 USE_TZ = True
 
 
@@ -150,7 +152,16 @@ USE_TZ = True
 STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
-STATICFILES_STORAGE = "whitenoise.storage.CompressedManifestStaticFilesStorage"
+STATICFILES_DIRS = []
+
+STORAGES = {
+    "default": {
+        "BACKEND": "django.core.files.storage.FileSystemStorage",
+    },
+    "staticfiles": {
+        "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",
+    },
+}
 
 MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
@@ -216,7 +227,7 @@ EMAIL_HOST_PASSWORD = config("EMAIL_HOST_PASSWORD", default="")
 
 DEFAULT_FROM_EMAIL = config(
     "DEFAULT_FROM_EMAIL",
-    default="Smart Ambulance System <no-reply@smartambulance.local>",
+    default=EMAIL_HOST_USER,
 )
 
 

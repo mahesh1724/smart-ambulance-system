@@ -3,7 +3,10 @@ from .models import AmbulanceTelemetry
 
 
 class AmbulanceTelemetrySerializer(serializers.ModelSerializer):
-    ambulance_number = serializers.CharField(source="ambulance.vehicle_number", read_only=True)
+    ambulance_number = serializers.CharField(
+        source="ambulance.vehicle_number",
+        read_only=True,
+    )
 
     class Meta:
         model = AmbulanceTelemetry
@@ -19,4 +22,8 @@ class AmbulanceTelemetrySerializer(serializers.ModelSerializer):
             "recorded_at",
             "received_at",
         ]
-        read_only_fields = ["id", "received_at"]
+
+        read_only_fields = [
+            "id",
+            "received_at",
+        ]

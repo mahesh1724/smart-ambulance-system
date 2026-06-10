@@ -13,7 +13,11 @@ class SystemLogViewSet(viewsets.ModelViewSet):
         user = self.request.user
 
         if user.is_superuser or user.role == "admin":
-            return SystemLog.objects.select_related("actor_user").all().order_by("-created_at")
+            return (
+                SystemLog.objects.select_related("actor_user")
+                .all()
+                .order_by("-created_at")
+            )
 
         return SystemLog.objects.none()
 

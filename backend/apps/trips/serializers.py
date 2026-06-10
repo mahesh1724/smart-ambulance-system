@@ -7,31 +7,43 @@ from .models import EmergencyTrip, TripRouteSignal
 class TripRouteSignalSerializer(serializers.ModelSerializer):
     signal_name = serializers.CharField(
         source="signal.junction_name",
-        read_only=True
+        read_only=True,
     )
 
     road_label = serializers.CharField(
         source="signal.road_label",
-        read_only=True
+        read_only=True,
     )
 
     signal_lat = serializers.DecimalField(
         source="signal.lat",
         max_digits=9,
         decimal_places=6,
-        read_only=True
+        read_only=True,
     )
 
     signal_lng = serializers.DecimalField(
         source="signal.lng",
         max_digits=9,
         decimal_places=6,
-        read_only=True
+        read_only=True,
     )
 
     police_name = serializers.CharField(
         source="police_user.full_name",
-        read_only=True
+        read_only=True,
+    )
+
+    police_employee_code = serializers.CharField(
+        source="police_user.employee_code",
+        read_only=True,
+    )
+
+    signal_status = serializers.SerializerMethodField()
+
+    signal_active = serializers.BooleanField(
+        source="signal.is_active",
+        read_only=True,
     )
 
     class Meta:
@@ -46,6 +58,9 @@ class TripRouteSignalSerializer(serializers.ModelSerializer):
             "signal_lng",
             "police_user",
             "police_name",
+            "police_employee_code",
+            "signal_status",
+            "signal_active",
             "sequence_order",
             "distance_from_pickup_km",
             "status",
@@ -56,69 +71,81 @@ class TripRouteSignalSerializer(serializers.ModelSerializer):
             "created_at",
         ]
 
+    def get_signal_status(self, obj):
+        if obj.signal and obj.signal.is_active:
+            return "active"
+
+        return "inactive"
+
 
 class EmergencyTripSerializer(serializers.ModelSerializer):
     ambulance_number = serializers.CharField(
         source="ambulance.vehicle_number",
-        read_only=True
+        read_only=True,
     )
 
     ambulance_current_lat = serializers.DecimalField(
         source="ambulance.current_lat",
         max_digits=9,
         decimal_places=6,
-        read_only=True
+        read_only=True,
     )
 
     ambulance_current_lng = serializers.DecimalField(
         source="ambulance.current_lng",
         max_digits=9,
         decimal_places=6,
-        read_only=True
+        read_only=True,
     )
 
     ambulance_driver_name = serializers.SerializerMethodField()
+    ambulance_driver_employee_code = serializers.SerializerMethodField()
     ambulance_driver_phone = serializers.SerializerMethodField()
     ambulance_driver_is_on_duty = serializers.SerializerMethodField()
     ambulance_driver_is_fully_verified = serializers.SerializerMethodField()
 
     hospital_name = serializers.CharField(
         source="destination_hospital.name",
-        read_only=True
+        read_only=True,
     )
 
     hospital_lat = serializers.DecimalField(
         source="destination_hospital.lat",
         max_digits=9,
         decimal_places=6,
-        read_only=True
+        read_only=True,
     )
 
     hospital_lng = serializers.DecimalField(
         source="destination_hospital.lng",
         max_digits=9,
         decimal_places=6,
-        read_only=True
+        read_only=True,
     )
 
     hospital_emergency_beds_available = serializers.IntegerField(
         source="destination_hospital.emergency_beds_available",
-        read_only=True
+        read_only=True,
     )
 
     hospital_status = serializers.CharField(
         source="destination_hospital.status",
-        read_only=True
+        read_only=True,
     )
 
     created_by_name = serializers.CharField(
         source="created_by_user.full_name",
-        read_only=True
+        read_only=True,
+    )
+
+    created_by_employee_code = serializers.CharField(
+        source="created_by_user.employee_code",
+        read_only=True,
     )
 
     route_signals = TripRouteSignalSerializer(
         many=True,
-        read_only=True
+        read_only=True,
     )
 
     # Public patient profile fields.
@@ -139,7 +166,7 @@ class EmergencyTripSerializer(serializers.ModelSerializer):
     patient_state = serializers.SerializerMethodField()
     patient_pincode = serializers.SerializerMethodField()
 
-    # These location fields are now protected.
+    # These location fields are protected.
     # Only linked hospital staff can see them.
     patient_lat = serializers.SerializerMethodField()
     patient_lng = serializers.SerializerMethodField()
@@ -159,12 +186,14 @@ class EmergencyTripSerializer(serializers.ModelSerializer):
             "ambulance_current_lat",
             "ambulance_current_lng",
             "ambulance_driver_name",
+            "ambulance_driver_employee_code",
             "ambulance_driver_phone",
             "ambulance_driver_is_on_duty",
             "ambulance_driver_is_fully_verified",
 
             "created_by_user",
             "created_by_name",
+            "created_by_employee_code",
 
             "patient_reference",
 
@@ -221,6 +250,9 @@ class EmergencyTripSerializer(serializers.ModelSerializer):
         read_only_fields = [
             "id",
             "created_by_user",
+            "created_by_name",
+            "created_by_employee_code",
+            "ambulance_driver_employee_code",
             "hospital_bed_reserved",
             "hospital_emergency_beds_available",
             "hospital_status",
@@ -407,11 +439,19 @@ class EmergencyTripSerializer(serializers.ModelSerializer):
     def get_ambulance_driver_name(self, obj):
         if obj.ambulance and obj.ambulance.driver:
             return obj.ambulance.driver.full_name
+
+        return None
+
+    def get_ambulance_driver_employee_code(self, obj):
+        if obj.ambulance and obj.ambulance.driver:
+            return obj.ambulance.driver.employee_code
+
         return None
 
     def get_ambulance_driver_phone(self, obj):
         if obj.ambulance and obj.ambulance.driver:
             return obj.ambulance.driver.phone
+
         return None
 
     def get_ambulance_driver_is_on_duty(self, obj):

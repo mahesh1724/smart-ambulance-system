@@ -26,17 +26,23 @@ from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
+from rest_framework.exceptions import PermissionDenied
 
-from apps.hospitals.models import Hospital
+from apps.hospitals.models import Hospital, HospitalHoldHistory
 from apps.signals.models import TrafficSignal
 from apps.trips.models import EmergencyTrip
 from apps.users.permissions import IsAdminOrSuperUser
-from .models import CustomUser, DriverProfile
+from .models import CustomUser, DriverProfile, UserActivityLog, UserDailyActivity, UserActivityLog, UserDailyActivity
 
 from .serializers import (
     EmployeeCodeTokenObtainPairSerializer,
     UserManagementSerializer,
     UserProfileSerializer,
+    HeadAmbulanceListSerializer,
+    HeadAmbulanceDetailSerializer,
+    HeadPoliceListSerializer,
+    HeadPoliceDetailSerializer,
+    UserActivityLogSerializer,
 )
 
 
@@ -902,7 +908,7 @@ def create_or_update_police_location_signal(police_user, lat, lng):
     Creates or updates one traffic signal for the police user's current duty location.
     """
 
-    junction_name = f"{police_user.full_name or police_user.username} Duty Signal"
+    junction_name = f"{police_user.full_name or police_user.employee_code} Duty Signal"
 
     signal = TrafficSignal.objects.filter(police_user=police_user).first()
 
@@ -1140,7 +1146,7 @@ class ForgotPasswordSendOtpView(APIView):
             return Response(
                 {
                     "detail": (
-                        "Employee ID / Username / Patient ID is required."
+                        "Employee ID / Patient ID is required."
                     )
                 },
                 status=status.HTTP_400_BAD_REQUEST,
@@ -1153,11 +1159,7 @@ class ForgotPasswordSendOtpView(APIView):
             is_active=True,
         ).first()
 
-        if not staff_user:
-            staff_user = User.objects.filter(
-                username__iexact=user_identifier,
-                is_active=True,
-            ).first()
+        staff_user = None
 
         public_profile = None
 
@@ -1172,7 +1174,7 @@ class ForgotPasswordSendOtpView(APIView):
                 {
                     "detail": (
                         "No active account found with this ID. "
-                        "Please check your Employee ID / Username / Patient ID."
+                        "Please check your Employee ID / Patient ID."
                     )
                 },
                 status=status.HTTP_404_NOT_FOUND,
@@ -1182,7 +1184,7 @@ class ForgotPasswordSendOtpView(APIView):
             phone = staff_user.phone
             account_type = "staff"
             account_id = str(staff_user.id)
-            display_name = staff_user.full_name or staff_user.username
+            display_name = staff_user.full_name or staff_user.employee_code
         else:
             phone = public_profile.phone
             account_type = "public"
@@ -1423,42 +1425,747 @@ class ForgotPasswordResetView(APIView):
             status=status.HTTP_200_OK,
         )
 
+
+
+def get_client_ip(request):
+    forwarded_for = request.META.get("HTTP_X_FORWARDED_FOR")
+
+    if forwarded_for:
+        return forwarded_for.split(",")[0].strip()
+
+    return request.META.get("REMOTE_ADDR")
+
+
+def update_user_daily_activity(
+    user,
+    action_type="other",
+    page_name=None,
+    time_spent_seconds=0,
+    object_type=None,
+):
+    today = timezone.localdate()
+
+    daily_activity, created = UserDailyActivity.objects.get_or_create(
+        user=user,
+        activity_date=today,
+    )
+
+    time_spent_seconds = int(time_spent_seconds or 0)
+
+    daily_activity.total_time_seconds += time_spent_seconds
+    daily_activity.action_count += 1
+    daily_activity.last_active_at = timezone.now()
+
+    if action_type == UserActivityLog.ACTION_PAGE_VISIT:
+        daily_activity.page_visit_count += 1
+
+    if action_type == UserActivityLog.ACTION_UPLOAD:
+        daily_activity.bulk_upload_count += 1
+
+    if action_type == UserActivityLog.ACTION_CREATE and object_type == "driver":
+        daily_activity.drivers_created_count += 1
+
+    if action_type == UserActivityLog.ACTION_VIEW and object_type == "driver_profile":
+        daily_activity.driver_profile_view_count += 1
+
+    if page_name == "Emergency Trips":
+        daily_activity.emergency_trips_view_count += 1
+
+    page_time_summary = daily_activity.page_time_summary or {}
+
+    if page_name:
+        page_time_summary[page_name] = (
+            int(page_time_summary.get(page_name, 0)) + time_spent_seconds
+        )
+
+        if page_time_summary:
+            daily_activity.most_visited_page = max(
+                page_time_summary,
+                key=page_time_summary.get,
+            )
+
+    daily_activity.page_time_summary = page_time_summary
+
+    action_summary = daily_activity.action_summary or {}
+    action_summary[action_type] = int(action_summary.get(action_type, 0)) + 1
+    daily_activity.action_summary = action_summary
+
+    daily_activity.save()
+
+    user.last_seen_at = timezone.now()
+    user.save(update_fields=["last_seen_at", "updated_at"])
+
+    return daily_activity
+
+
+def create_user_activity_log(
+    request,
+    user,
+    action_type="other",
+    action_label="",
+    page_path="",
+    page_name="",
+    object_type="",
+    object_id="",
+    object_label="",
+    time_spent_seconds=0,
+    metadata=None,
+    session_id="",
+):
+    activity_log = UserActivityLog.objects.create(
+        user=user,
+        action_type=action_type or UserActivityLog.ACTION_OTHER,
+        action_label=action_label or "",
+        page_path=page_path or "",
+        page_name=page_name or "",
+        object_type=object_type or "",
+        object_id=str(object_id) if object_id else "",
+        object_label=object_label or "",
+        time_spent_seconds=int(time_spent_seconds or 0),
+        metadata=metadata or {},
+        session_id=session_id or "",
+        ip_address=get_client_ip(request),
+        user_agent=request.META.get("HTTP_USER_AGENT", ""),
+    )
+
+    update_user_daily_activity(
+        user=user,
+        action_type=activity_log.action_type,
+        page_name=activity_log.page_name,
+        time_spent_seconds=activity_log.time_spent_seconds,
+        object_type=activity_log.object_type,
+    )
+
+    return activity_log
+
+
 class UserManagementViewSet(viewsets.ModelViewSet):
     queryset = CustomUser.objects.all().order_by("-created_at")
     serializer_class = UserManagementSerializer
-    permission_classes = [IsAdminOrSuperUser]
     parser_classes = [JSONParser, MultiPartParser, FormParser]
+
+    def get_permissions(self):
+        if self.action in [
+            "list",
+            "retrieve",
+            "driver_verifications",
+            "review_face_video",
+            "download_bulk_template",
+            "bulk_upload_by_role",
+            "download_driver_template_old",
+            "bulk_upload_drivers_old",
+            "activity_log",
+            "head_hospitals",
+            "head_hospital_details",
+            "head_police",
+            "head_police_details",
+        ]:
+            return [IsAuthenticated()]
+
+        if self.action == "create":
+            return [IsAuthenticated()]
+
+        return [IsAdminOrSuperUser()]
+
+    def get_queryset(self):
+        user = self.request.user
+        role = self.request.query_params.get("role")
+
+        if user.is_superuser or user.role == CustomUser.ROLE_ADMIN:
+            queryset = CustomUser.objects.all().order_by("-created_at")
+
+        elif user.role == CustomUser.ROLE_HEAD_AMBULANCES:
+            queryset = CustomUser.objects.filter(
+                role=CustomUser.ROLE_DRIVER
+            ).order_by("-created_at")
+
+        elif user.role == CustomUser.ROLE_HEAD_POLICE:
+            queryset = CustomUser.objects.filter(
+                role=CustomUser.ROLE_POLICE
+            ).order_by("-created_at")
+
+        else:
+            raise PermissionDenied("You do not have permission to view users.")
+
+        if role:
+            if user.role == CustomUser.ROLE_HEAD_AMBULANCES and role != CustomUser.ROLE_DRIVER:
+                raise PermissionDenied("Head of Ambulances can view only drivers.")
+
+            if user.role == CustomUser.ROLE_HEAD_POLICE and role != CustomUser.ROLE_POLICE:
+                raise PermissionDenied("Head of Police can view only police staff.")
+
+            queryset = queryset.filter(role=role)
+
+        return queryset
 
     def get_serializer_context(self):
         context = super().get_serializer_context()
         context["request"] = self.request
         return context
 
-    @action(
-        detail=False,
-        methods=["post"],
-        url_path="send-login-credentials",
-    )
-    def send_login_credentials(self, request):
-        """
-        POST /api/v1/users/send-login-credentials/
+    @action(detail=False, methods=["get"], url_path="department-summary")
+    def department_summary(self, request):
+        user = request.user
 
-        Sends login credentials to users created from Users page:
-        - admin
-        - dispatcher
-        - driver
-        - police
+        if not (user.is_superuser or user.role == CustomUser.ROLE_ADMIN):
+            return Response(
+                {"detail": "Only admin can view department summary."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
 
-        This does NOT reset or change passwords.
-        It sends the default password already used during user creation.
-
-        Optional payload:
-        {
-            "roles": ["police"],
-            "user_ids": [1, 2, 3],
-            "password": "User@12345"
+        data = {
+            "head_hospitals": {
+                "total_heads": CustomUser.objects.filter(
+                    role=CustomUser.ROLE_HEAD_HOSPITALS
+                ).count(),
+            },
+            "head_ambulances": {
+                "total_heads": CustomUser.objects.filter(
+                    role=CustomUser.ROLE_HEAD_AMBULANCES
+                ).count(),
+            },
+            "head_police": {
+                "total_heads": CustomUser.objects.filter(
+                    role=CustomUser.ROLE_HEAD_POLICE
+                ).count(),
+            },
+            "head_staff": {
+                "total_heads": CustomUser.objects.filter(
+                    role=CustomUser.ROLE_HEAD_STAFF
+                ).count(),
+            },
         }
-        """
+
+        return Response(data)
+
+
+    @action(detail=False, methods=["get"], url_path="head-ambulances")
+    def head_ambulances(self, request):
+        user = request.user
+
+        if not (user.is_superuser or user.role == CustomUser.ROLE_ADMIN):
+            return Response(
+                {"detail": "Only admin can view Head of Ambulances."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        queryset = CustomUser.objects.filter(
+            role=CustomUser.ROLE_HEAD_AMBULANCES
+        ).order_by("employee_code")
+
+        serializer = HeadAmbulanceListSerializer(
+            queryset,
+            many=True,
+            context={"request": request},
+        )
+
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+    @action(detail=True, methods=["get"], url_path="head-ambulance-details")
+    def head_ambulance_details(self, request, pk=None):
+        user = request.user
+
+        if not (user.is_superuser or user.role == CustomUser.ROLE_ADMIN):
+            return Response(
+                {"detail": "Only admin can view Head of Ambulances details."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        head_user = self.get_object()
+
+        if head_user.role != CustomUser.ROLE_HEAD_AMBULANCES:
+            return Response(
+                {"detail": "Selected user is not Head of Ambulances."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        serializer = HeadAmbulanceDetailSerializer(
+            head_user,
+            context={"request": request},
+        )
+
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+    @action(detail=False, methods=["get"], url_path="head-police")
+    def head_police(self, request):
+        user = request.user
+
+        if not (user.is_superuser or user.role == CustomUser.ROLE_ADMIN):
+            return Response(
+                {"detail": "Only admin can view Head of Police."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        queryset = CustomUser.objects.filter(
+            role=CustomUser.ROLE_HEAD_POLICE
+        ).order_by("employee_code")
+
+        serializer = HeadPoliceListSerializer(
+            queryset,
+            many=True,
+            context={"request": request},
+        )
+
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+    @action(detail=True, methods=["get"], url_path="head-police-details")
+    def head_police_details(self, request, pk=None):
+        user = request.user
+
+        if not (user.is_superuser or user.role == CustomUser.ROLE_ADMIN):
+            return Response(
+                {"detail": "Only admin can view Head of Police details."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        head_user = self.get_object()
+
+        if head_user.role != CustomUser.ROLE_HEAD_POLICE:
+            return Response(
+                {"detail": "Selected user is not Head of Police."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        serializer = HeadPoliceDetailSerializer(
+            head_user,
+            context={"request": request},
+        )
+
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+
+    def model_has_field(self, model_class, field_name):
+        return any(field.name == field_name for field in model_class._meta.get_fields())
+
+    def get_user_photo_url(self, request, user):
+        if not getattr(user, "profile_picture", None):
+            return None
+
+        try:
+            return request.build_absolute_uri(user.profile_picture.url)
+        except Exception:
+            return None
+
+    def serialize_head_hospital_user(self, request, head_user):
+        created_hospitals_count = 0
+        created_staff_count = 0
+        hold_actions_count = 0
+
+        if self.model_has_field(Hospital, "created_by"):
+            created_hospitals_count = Hospital.objects.filter(created_by=head_user).count()
+
+        if self.model_has_field(CustomUser, "created_by"):
+            created_staff_count = CustomUser.objects.filter(
+                role=CustomUser.ROLE_HOSPITAL,
+                created_by=head_user,
+            ).count()
+
+        try:
+            hold_actions_count = HospitalHoldHistory.objects.filter(
+                created_by=head_user,
+            ).count()
+        except Exception:
+            hold_actions_count = 0
+
+        return {
+            "id": head_user.id,
+            "employee_code": head_user.employee_code,
+            "full_name": head_user.full_name,
+            "email": head_user.email,
+            "phone": head_user.phone,
+            "role": head_user.role,
+            "is_active": head_user.is_active,
+            "last_seen_at": head_user.last_seen_at,
+            "created_at": head_user.created_at,
+            "updated_at": head_user.updated_at,
+            "profile_picture_url": self.get_user_photo_url(request, head_user),
+            "created_hospitals_count": created_hospitals_count,
+            "created_staff_count": created_staff_count,
+            "hold_actions_count": hold_actions_count,
+        }
+
+    @action(detail=False, methods=["get"], url_path="head-hospitals")
+    def head_hospitals(self, request):
+        user = request.user
+
+        if not (user.is_superuser or user.role == CustomUser.ROLE_ADMIN):
+            return Response(
+                {"detail": "Only admin can view Head of Hospitals."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        queryset = CustomUser.objects.filter(
+            role=CustomUser.ROLE_HEAD_HOSPITALS
+        ).order_by("employee_code")
+
+        data = [
+            self.serialize_head_hospital_user(request, head_user)
+            for head_user in queryset
+        ]
+
+        return Response(data, status=status.HTTP_200_OK)
+
+    @action(detail=True, methods=["get"], url_path="head-hospital-details")
+    def head_hospital_details(self, request, pk=None):
+        user = request.user
+
+        if not (user.is_superuser or user.role == CustomUser.ROLE_ADMIN):
+            return Response(
+                {"detail": "Only admin can view Head of Hospitals details."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        head_user = self.get_object()
+
+        if head_user.role != CustomUser.ROLE_HEAD_HOSPITALS:
+            return Response(
+                {"detail": "Selected user is not Head of Hospitals."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        created_hospitals = []
+
+        if self.model_has_field(Hospital, "created_by"):
+            hospitals_queryset = Hospital.objects.filter(
+                created_by=head_user
+            ).order_by("-created_at")
+        else:
+            hospitals_queryset = Hospital.objects.none()
+
+        for hospital in hospitals_queryset:
+            created_hospitals.append(
+                {
+                    "id": str(hospital.id),
+                    "hospital_code": getattr(hospital, "hospital_code", ""),
+                    "name": hospital.name,
+                    "address": hospital.address,
+                    "contact_phone": hospital.contact_phone,
+                    "status": hospital.status,
+                    "emergency_beds_available": hospital.emergency_beds_available,
+                    "trauma_ready": hospital.trauma_ready,
+                    "is_on_hold": getattr(hospital, "is_on_hold", False),
+                    "hold_reason": getattr(hospital, "hold_reason", ""),
+                    "created_at": hospital.created_at,
+                    "updated_at": hospital.updated_at,
+                }
+            )
+
+        created_hospital_staff = []
+
+        if self.model_has_field(CustomUser, "created_by"):
+            staff_queryset = CustomUser.objects.filter(
+                role=CustomUser.ROLE_HOSPITAL,
+                created_by=head_user,
+            ).order_by("-created_at")
+        else:
+            staff_queryset = CustomUser.objects.none()
+
+        for staff_user in staff_queryset:
+            linked_hospital_name = ""
+
+            if staff_user.linked_entity_id:
+                linked_hospital = Hospital.objects.filter(
+                    id=staff_user.linked_entity_id
+                ).first()
+                linked_hospital_name = linked_hospital.name if linked_hospital else ""
+
+            created_hospital_staff.append(
+                {
+                    "id": staff_user.id,
+                    "employee_code": staff_user.employee_code,
+
+                    "full_name": staff_user.full_name,
+                    "email": staff_user.email,
+                    "phone": staff_user.phone,
+                    "is_active": staff_user.is_active,
+                    "linked_entity_id": str(staff_user.linked_entity_id or ""),
+                    "linked_hospital_name": linked_hospital_name,
+                    "created_at": staff_user.created_at,
+                    "updated_at": staff_user.updated_at,
+                }
+            )
+
+        hold_actions = []
+
+        try:
+            hold_queryset = (
+                HospitalHoldHistory.objects.filter(created_by=head_user)
+                .select_related("hospital", "created_by")
+                .order_by("-created_at")
+            )
+
+            for item in hold_queryset:
+                hold_actions.append(
+                    {
+                        "id": str(item.id),
+                        "hospital_id": str(item.hospital_id),
+                        "hospital_code": getattr(item.hospital, "hospital_code", ""),
+                        "hospital_name": item.hospital.name if item.hospital else "-",
+                        "action": item.action,
+                        "action_display": item.get_action_display(),
+                        "reason": item.reason,
+                        "created_by": item.created_by_id,
+                        "created_by_name": item.created_by.full_name if item.created_by else "",
+                        "created_by_employee_code": item.created_by.employee_code if item.created_by else "",
+                        "created_at": item.created_at,
+                    }
+                )
+        except Exception:
+            hold_actions = []
+
+        daily_activities = []
+
+        for activity in UserDailyActivity.objects.filter(
+            user=head_user
+        ).order_by("-activity_date"):
+            daily_activities.append(
+                {
+                    "id": activity.id,
+                    "activity_date": activity.activity_date,
+                    "total_time_seconds": activity.total_time_seconds,
+                    "page_visit_count": activity.page_visit_count,
+                    "action_count": activity.action_count,
+                    "bulk_upload_count": activity.bulk_upload_count,
+                    "drivers_created_count": getattr(activity, "drivers_created_count", 0),
+                    "driver_profile_view_count": getattr(activity, "driver_profile_view_count", 0),
+                    "emergency_trips_view_count": getattr(activity, "emergency_trips_view_count", 0),
+                    "most_visited_page": activity.most_visited_page,
+                    "last_active_at": activity.last_active_at,
+                    "page_time_summary": activity.page_time_summary,
+                    "action_summary": activity.action_summary,
+                }
+            )
+
+        recent_logs = UserActivityLog.objects.filter(
+            user=head_user
+        ).order_by("-created_at")[:100]
+
+        recent_activity_logs = UserActivityLogSerializer(
+            recent_logs,
+            many=True,
+            context={"request": request},
+        ).data
+
+        total_time_spent_seconds = sum(
+            int(item.get("total_time_seconds") or 0) for item in daily_activities
+        )
+
+        most_visited_page = ""
+        page_time_summary = {}
+
+        for activity in daily_activities:
+            summary = activity.get("page_time_summary") or {}
+
+            for page_name, seconds in summary.items():
+                page_time_summary[page_name] = (
+                    int(page_time_summary.get(page_name, 0)) + int(seconds or 0)
+                )
+
+        if page_time_summary:
+            most_visited_page = max(page_time_summary, key=page_time_summary.get)
+
+        data = {
+            **self.serialize_head_hospital_user(request, head_user),
+            "total_time_spent_seconds": total_time_spent_seconds,
+            "most_visited_page": most_visited_page,
+            "created_hospitals": created_hospitals,
+            "created_hospital_staff": created_hospital_staff,
+            "hold_actions": hold_actions,
+            "daily_activities": daily_activities,
+            "recent_activity_logs": recent_activity_logs,
+        }
+
+        return Response(data, status=status.HTTP_200_OK)
+
+    @action(detail=False, methods=["post"], url_path="activity-log")
+    def activity_log(self, request):
+        user = request.user
+
+        if not user.is_authenticated:
+            return Response(
+                {"detail": "Authentication required."},
+                status=status.HTTP_401_UNAUTHORIZED,
+            )
+
+        action_type = request.data.get("action_type", UserActivityLog.ACTION_OTHER)
+        action_label = request.data.get("action_label", "")
+        page_path = request.data.get("page_path", "")
+        page_name = request.data.get("page_name", "")
+        object_type = request.data.get("object_type", "")
+        object_id = request.data.get("object_id", "")
+        object_label = request.data.get("object_label", "")
+        time_spent_seconds = request.data.get("time_spent_seconds", 0)
+        metadata = request.data.get("metadata", {})
+        session_id = request.data.get("session_id", "")
+
+        allowed_action_types = [
+            UserActivityLog.ACTION_PAGE_VISIT,
+            UserActivityLog.ACTION_PAGE_EXIT,
+            UserActivityLog.ACTION_BUTTON_CLICK,
+            UserActivityLog.ACTION_CREATE,
+            UserActivityLog.ACTION_UPDATE,
+            UserActivityLog.ACTION_DELETE,
+            UserActivityLog.ACTION_VIEW,
+            UserActivityLog.ACTION_DOWNLOAD,
+            UserActivityLog.ACTION_UPLOAD,
+            UserActivityLog.ACTION_LOGIN,
+            UserActivityLog.ACTION_LOGOUT,
+            UserActivityLog.ACTION_OTHER,
+        ]
+
+        if action_type not in allowed_action_types:
+            action_type = UserActivityLog.ACTION_OTHER
+
+        activity = create_user_activity_log(
+            request=request,
+            user=user,
+            action_type=action_type,
+            action_label=action_label,
+            page_path=page_path,
+            page_name=page_name,
+            object_type=object_type,
+            object_id=object_id,
+            object_label=object_label,
+            time_spent_seconds=time_spent_seconds,
+            metadata=metadata,
+            session_id=session_id,
+        )
+
+        serializer = UserActivityLogSerializer(
+            activity,
+            context={"request": request},
+        )
+
+        return Response(
+            {
+                "message": "Activity logged successfully.",
+                "activity": serializer.data,
+            },
+            status=status.HTTP_201_CREATED,
+        )
+
+    def create(self, request, *args, **kwargs):
+        user = request.user
+        role = request.data.get("role")
+
+        if user.role == CustomUser.ROLE_HEAD_AMBULANCES:
+            if role != CustomUser.ROLE_DRIVER:
+                return Response(
+                    {
+                        "detail": "Head of Ambulances can create only driver accounts."
+                    },
+                    status=status.HTTP_403_FORBIDDEN,
+                )
+
+        elif user.role == CustomUser.ROLE_HEAD_POLICE:
+            if role != CustomUser.ROLE_POLICE:
+                return Response(
+                    {
+                        "detail": "Head of Police can create only police accounts."
+                    },
+                    status=status.HTTP_403_FORBIDDEN,
+                )
+
+        elif not (user.is_superuser or user.role == CustomUser.ROLE_ADMIN):
+            return Response(
+                {"detail": "You do not have permission to create users."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        allowed_roles = [
+            CustomUser.ROLE_ADMIN,
+            CustomUser.ROLE_DISPATCHER,
+            CustomUser.ROLE_DRIVER,
+            CustomUser.ROLE_POLICE,
+            CustomUser.ROLE_HOSPITAL,
+            CustomUser.ROLE_HEAD_HOSPITALS,
+            CustomUser.ROLE_HEAD_AMBULANCES,
+            CustomUser.ROLE_HEAD_POLICE,
+            CustomUser.ROLE_HEAD_STAFF,
+        ]
+
+        if role not in allowed_roles:
+            return Response(
+                {
+                    "detail": (
+                        "Invalid role. Allowed roles are: "
+                        "admin, dispatcher, driver, hospital, police, "
+                        "head_hospitals, head_ambulances, "
+                        "head_police, head_staff."
+                    )
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        with transaction.atomic():
+            created_user = serializer.save(created_by=user)
+
+        if user.role == CustomUser.ROLE_HEAD_AMBULANCES and role == CustomUser.ROLE_DRIVER:
+            create_user_activity_log(
+                request=request,
+                user=user,
+                action_type=UserActivityLog.ACTION_CREATE,
+                action_label=(
+                    f"Created driver {created_user.employee_code} - "
+                    f"{created_user.full_name}"
+                ),
+                page_path="/ambulances",
+                page_name="Creation",
+                object_type="driver",
+                object_id=created_user.id,
+                object_label=created_user.employee_code,
+            )
+
+        elif user.role == CustomUser.ROLE_HEAD_POLICE and role == CustomUser.ROLE_POLICE:
+            create_user_activity_log(
+                request=request,
+                user=user,
+                action_type=UserActivityLog.ACTION_CREATE,
+                action_label=(
+                    f"Created police {created_user.employee_code} - "
+                    f"{created_user.full_name}"
+                ),
+                page_path="/signals",
+                page_name="Creation",
+                object_type="police",
+                object_id=created_user.id,
+                object_label=created_user.employee_code,
+            )
+
+        elif user.is_superuser or user.role == CustomUser.ROLE_ADMIN:
+            create_user_activity_log(
+                request=request,
+                user=user,
+                action_type=UserActivityLog.ACTION_CREATE,
+                action_label=(
+                    f"Created user {created_user.employee_code} - "
+                    f"{created_user.full_name}"
+                ),
+                page_path="/users",
+                page_name="Users",
+                object_type=created_user.role,
+                object_id=created_user.id,
+                object_label=created_user.employee_code,
+            )
+
+        response_serializer = self.get_serializer(
+            created_user,
+            context={"request": request},
+        )
+
+        return Response(response_serializer.data, status=status.HTTP_201_CREATED)
+
+    def send_login_credentials(self, request):
+        user = request.user
+
+        if not (user.is_superuser or user.role == CustomUser.ROLE_ADMIN):
+            return Response(
+                {"detail": "Only admin can send login credentials."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
 
         allowed_roles = [
             CustomUser.ROLE_ADMIN,
@@ -1482,7 +2189,7 @@ class UserManagementViewSet(viewsets.ModelViewSet):
             )
             .exclude(email__isnull=True)
             .exclude(email="")
-            .order_by("role", "employee_code", "username")
+            .order_by("role", "employee_code")
         )
 
         if roles:
@@ -1551,15 +2258,14 @@ class UserManagementViewSet(viewsets.ModelViewSet):
 
  Role: {role_label}
 
- Login Credentials:
- Employee ID: {user.employee_code}
- Username: {user.username}
- Password: {password_to_send}
+Login Credentials:
+Employee ID: {user.employee_code}
+Password: {password_to_send}
 
- Login URL:
- {getattr(settings, "FRONTEND_LOGIN_URL", "http://localhost:5173/login")}
+Login URL:
+{getattr(settings, "FRONTEND_LOGIN_URL", "http://localhost:5173/login")}
 
- You can login using either your Employee ID or Username with the password given above.
+You can login using your Employee ID with the password given above.
 
  After login, please change your password from your profile.
 
@@ -1583,7 +2289,7 @@ class UserManagementViewSet(viewsets.ModelViewSet):
                     {
                         "id": user.id,
                         "employee_code": user.employee_code,
-                        "username": user.username,
+
                         "full_name": user.full_name,
                         "email": user.email,
                         "role": user.role,
@@ -1595,7 +2301,7 @@ class UserManagementViewSet(viewsets.ModelViewSet):
                     {
                         "id": user.id,
                         "employee_code": user.employee_code,
-                        "username": user.username,
+
                         "email": user.email,
                         "role": user.role,
                         "error": str(error),
@@ -1620,7 +2326,7 @@ class UserManagementViewSet(viewsets.ModelViewSet):
 
     def get_template_config(self, role):
         common_headers = [
-            "username",
+
             "password",
             "full_name",
             "email",
@@ -1632,17 +2338,17 @@ class UserManagementViewSet(viewsets.ModelViewSet):
                 "sheet_name": "Drivers Upload",
                 "filename": "driver_upload_template.xlsx",
                 "headers": common_headers
-                           + [
-                               "aadhaar_number",
-                               "address",
-                               "pan_card_number",
-                               "native_location",
-                               "ambulance_vehicle_number",
-                               "ambulance_type",
-                               "ambulance_device_id",
-                           ],
+                + [
+                    "aadhaar_number",
+                    "address",
+                    "pan_card_number",
+                    "native_location",
+                    "ambulance_vehicle_number",
+                    "ambulance_type",
+                    "ambulance_device_id",
+                ],
                 "sample": [
-                    "driver1",
+
                     "User@12345",
                     "Driver One",
                     "driver1@gmail.com",
@@ -1672,7 +2378,6 @@ class UserManagementViewSet(viewsets.ModelViewSet):
                 "filename": "hospital_staff_upload_template.xlsx",
                 "headers": common_headers + ["linked_hospital_name"],
                 "sample": [
-                    "hospital1",
                     "User@12345",
                     "Hospital Staff One",
                     "hospital1@gmail.com",
@@ -1693,7 +2398,6 @@ class UserManagementViewSet(viewsets.ModelViewSet):
                 "filename": "police_upload_template.xlsx",
                 "headers": common_headers,
                 "sample": [
-                    "police1",
                     "User@12345",
                     "Police One",
                     "police1@gmail.com",
@@ -1712,7 +2416,6 @@ class UserManagementViewSet(viewsets.ModelViewSet):
                 "filename": "dispatcher_upload_template.xlsx",
                 "headers": common_headers,
                 "sample": [
-                    "dispatcher1",
                     "User@12345",
                     "Dispatcher One",
                     "dispatcher1@gmail.com",
@@ -1730,7 +2433,6 @@ class UserManagementViewSet(viewsets.ModelViewSet):
                 "filename": "admin_upload_template.xlsx",
                 "headers": common_headers,
                 "sample": [
-                    "adminstaff1",
                     "User@12345",
                     "Admin Staff One",
                     "adminstaff1@gmail.com",
@@ -1792,6 +2494,18 @@ class UserManagementViewSet(viewsets.ModelViewSet):
 
     @action(detail=True, methods=["patch"], url_path="review-face-video")
     def review_face_video(self, request, pk=None):
+        reviewer = request.user
+
+        if not (
+            reviewer.is_superuser
+            or reviewer.role == CustomUser.ROLE_ADMIN
+            or reviewer.role == CustomUser.ROLE_HEAD_AMBULANCES
+        ):
+            return Response(
+                {"detail": "You do not have permission to review driver videos."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
         driver_user = self.get_object()
 
         if driver_user.role != CustomUser.ROLE_DRIVER:
@@ -1842,7 +2556,7 @@ class UserManagementViewSet(viewsets.ModelViewSet):
             profile.face_verification_remarks = remarks
         elif review_status == DriverProfile.VIDEO_STATUS_APPROVED:
             profile.face_verification_remarks = (
-                "Face verification video approved by admin."
+                "Face verification video approved by ambulance department head."
             )
 
         profile.save(
@@ -1870,7 +2584,26 @@ class UserManagementViewSet(viewsets.ModelViewSet):
 
     @action(detail=False, methods=["get"], url_path="bulk-template")
     def download_bulk_template(self, request):
+        user = request.user
         role = request.query_params.get("role", "").strip().lower()
+
+        if user.role == CustomUser.ROLE_HEAD_AMBULANCES and role != "driver":
+            return Response(
+                {
+                    "detail": (
+                        "Head of Ambulances can download only driver bulk template."
+                    )
+                },
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        if user.role == CustomUser.ROLE_HEAD_POLICE and role != "police":
+            return Response(
+                {
+                    "detail": "Head of Police can download only police bulk template."
+                },
+                status=status.HTTP_403_FORBIDDEN,
+            )
 
         allowed_roles = ["driver", "hospital", "police", "dispatcher", "admin"]
 
@@ -1943,7 +2676,23 @@ class UserManagementViewSet(viewsets.ModelViewSet):
 
     @action(detail=False, methods=["post"], url_path="bulk-upload")
     def bulk_upload_by_role(self, request):
+        user = request.user
         role = request.query_params.get("role", "").strip().lower()
+
+        if user.role == CustomUser.ROLE_HEAD_AMBULANCES and role != "driver":
+            return Response(
+                {
+                    "detail": "Head of Ambulances can bulk upload only drivers."
+                },
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        if user.role == CustomUser.ROLE_HEAD_POLICE and role != "police":
+            return Response(
+                {
+                    "detail": "Head of Police can bulk upload only police staff."
+                },
+                status=status.HTTP_403_FORBIDDEN,
+            )
 
         allowed_roles = ["driver", "hospital", "police", "dispatcher", "admin"]
 
@@ -2016,11 +2765,10 @@ class UserManagementViewSet(viewsets.ModelViewSet):
                 value = row[index] if index < len(row) else None
                 row_data[header] = str(value).strip() if value is not None else ""
 
-            if not row_data.get("username"):
+            if not row_data.get("full_name") and not row_data.get("phone"):
                 continue
 
             payload = {
-                "username": row_data.get("username"),
                 "password": row_data.get("password") or "User@12345",
                 "full_name": row_data.get("full_name"),
                 "email": row_data.get("email") or None,
@@ -2046,7 +2794,7 @@ class UserManagementViewSet(viewsets.ModelViewSet):
                 )
                 payload["ambulance_type"] = row_data.get("ambulance_type") or "BLS"
                 payload["ambulance_device_id"] = (
-                        row_data.get("ambulance_device_id") or None
+                    row_data.get("ambulance_device_id") or None
                 )
 
             if role == "hospital":
@@ -2056,7 +2804,7 @@ class UserManagementViewSet(viewsets.ModelViewSet):
                     errors.append(
                         {
                             "row": row_number,
-                            "username": payload["username"],
+                            "full_name": payload.get("full_name"),
                             "error": "linked_hospital_name is required.",
                         }
                     )
@@ -2070,7 +2818,7 @@ class UserManagementViewSet(viewsets.ModelViewSet):
                     errors.append(
                         {
                             "row": row_number,
-                            "username": payload["username"],
+                            "full_name": payload.get("full_name"),
                             "error": f"Hospital not found: {hospital_name}",
                         }
                     )
@@ -2086,23 +2834,39 @@ class UserManagementViewSet(viewsets.ModelViewSet):
             if serializer.is_valid():
                 try:
                     with transaction.atomic():
-                        user = serializer.save()
+                        user = serializer.save(created_by=request.user)
 
                     created_users.append(
                         {
                             "row": row_number,
-                            "username": user.username,
+                            "employee_code": user.employee_code,
                             "full_name": user.full_name,
                             "role": user.role,
                             "phone": user.phone,
                         }
                     )
 
+                    if request.user.role == CustomUser.ROLE_HEAD_AMBULANCES and role == "driver":
+                        create_user_activity_log(
+                            request=request,
+                            user=request.user,
+                            action_type=UserActivityLog.ACTION_CREATE,
+                            action_label=(
+                                f"Bulk uploaded driver {user.employee_code} - "
+                                f"{user.full_name}"
+                            ),
+                            page_path="/ambulances",
+                            page_name="Creation",
+                            object_type="driver",
+                            object_id=user.id,
+                            object_label=user.employee_code,
+                        )
+
                 except Exception as error:
                     errors.append(
                         {
                             "row": row_number,
-                            "username": payload["username"],
+                            "full_name": payload.get("full_name"),
                             "error": str(error),
                         }
                     )
@@ -2110,7 +2874,7 @@ class UserManagementViewSet(viewsets.ModelViewSet):
                 errors.append(
                     {
                         "row": row_number,
-                        "username": payload["username"],
+                        "full_name": payload.get("full_name"),
                         "error": serializer.errors,
                     }
                 )
@@ -2128,7 +2892,21 @@ class UserManagementViewSet(viewsets.ModelViewSet):
 
     @action(detail=False, methods=["get"], url_path="export")
     def export_users(self, request):
+        user = request.user
         role = request.query_params.get("role", "all").strip().lower()
+
+        if user.role == CustomUser.ROLE_HEAD_AMBULANCES and role not in [
+            "driver",
+            "all",
+        ]:
+            return Response(
+                {
+                    "detail": (
+                        "Head of Ambulances can export only driver users."
+                    )
+                },
+                status=status.HTTP_403_FORBIDDEN,
+            )
 
         allowed_roles = [
             "all",
@@ -2150,17 +2928,22 @@ class UserManagementViewSet(viewsets.ModelViewSet):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        queryset = CustomUser.objects.all().order_by("role", "username")
+        if user.role == CustomUser.ROLE_HEAD_AMBULANCES:
+            queryset = CustomUser.objects.filter(
+                role=CustomUser.ROLE_DRIVER
+            ).order_by("role", "employee_code")
+        else:
+            queryset = CustomUser.objects.all().order_by("role", "employee_code")
 
-        if role != "all":
-            queryset = queryset.filter(role=role)
+            if role != "all":
+                queryset = queryset.filter(role=role)
 
         workbook = Workbook()
         sheet = workbook.active
         sheet.title = "Users Export"
 
         headers = [
-            "username",
+            "employee_code",
             "full_name",
             "email",
             "phone",
@@ -2243,7 +3026,7 @@ class UserManagementViewSet(viewsets.ModelViewSet):
                 face_video_status = profile.face_verification_status
                 face_video_driver_name = profile.face_verification_driver_name or ""
                 face_video_reviewed_by = (
-                    profile.face_verification_reviewed_by.username
+                    profile.face_verification_reviewed_by.employee_code
                     if profile.face_verification_reviewed_by
                     else ""
                 )
@@ -2290,7 +3073,7 @@ class UserManagementViewSet(viewsets.ModelViewSet):
 
             sheet.append(
                 [
-                    user.username,
+                    user.employee_code,
                     user.full_name,
                     user.email or "",
                     user.phone or "",
@@ -2341,6 +3124,9 @@ class UserManagementViewSet(viewsets.ModelViewSet):
             if role == "all"
             else f"{role}_users_export.xlsx"
         )
+
+        if request.user.role == CustomUser.ROLE_HEAD_AMBULANCES:
+            filename = "driver_users_export.xlsx"
 
         response = HttpResponse(
             file_stream,

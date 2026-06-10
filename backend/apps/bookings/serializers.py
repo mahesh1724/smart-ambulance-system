@@ -79,6 +79,12 @@ class AmbulanceBookingSerializer(serializers.ModelSerializer):
         source="driver.full_name",
         read_only=True,
     )
+
+    driver_employee_code = serializers.CharField(
+        source="driver.employee_code",
+        read_only=True,
+    )
+
     driver_phone = serializers.CharField(
         source="driver.phone",
         read_only=True,
@@ -112,8 +118,9 @@ class AmbulanceBookingSerializer(serializers.ModelSerializer):
             "ambulance_current_lng",
 
             "driver",
-            "driver_name",
-            "driver_phone",
+"driver_name",
+"driver_employee_code",
+"driver_phone",
 
             "emergency_trip",
 

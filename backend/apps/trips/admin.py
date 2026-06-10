@@ -13,13 +13,23 @@ class EmergencyTripAdmin(admin.ModelAdmin):
         "estimated_arrival_minutes",
         "created_at",
     )
-    list_filter = ("severity", "status")
+
+    list_filter = (
+        "severity",
+        "status",
+    )
+
     search_fields = (
         "ambulance__vehicle_number",
         "pickup_address",
         "destination_hospital__name",
     )
-    readonly_fields = ("id", "created_at", "updated_at")
+
+    readonly_fields = (
+        "id",
+        "created_at",
+        "updated_at",
+    )
 
 
 @admin.register(TripRouteSignal)
@@ -34,13 +44,19 @@ class TripRouteSignalAdmin(admin.ModelAdmin):
         "alert_created",
         "created_at",
     )
-    list_filter = ("status", "alert_created")
+
+    list_filter = (
+        "status",
+        "alert_created",
+    )
+
     search_fields = (
         "trip__ambulance__vehicle_number",
         "signal__junction_name",
-        "police_user__username",
+        "police_user__employee_code",
         "police_user__full_name",
     )
+
     readonly_fields = (
         "id",
         "created_at",
