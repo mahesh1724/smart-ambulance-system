@@ -1,18 +1,16 @@
 from django.conf import settings
 from django.core.mail import send_mail
+import threading
 
 
 def send_staff_credentials_email(user, raw_password):
-    if not user:
-        print("EMAIL SKIPPED: user missing")
-        return False
+    """
+    Sends staff credentials in background.
+    User creation will not fail even if email is slow or fails.
+    """
 
-    if not user.email:
-        print("EMAIL SKIPPED: user email missing")
-        return False
-
-    if not raw_password:
-        print("EMAIL SKIPPED: raw password missing")
+    if not user or not user.email or not raw_password:
+        print("EMAIL SKIPPED: missing user/email/password")
         return False
 
     subject = "Smart Ambulance System Login Credentials"
@@ -25,6 +23,7 @@ def send_staff_credentials_email(user, raw_password):
 
     employee_code = getattr(user, "employee_code", "") or "-"
     role = getattr(user, "role", "") or "staff"
+    recipient_email = user.email
 
     message = f"""
 Hello {full_name},
@@ -48,29 +47,27 @@ Regards,
 Smart Ambulance System
 """
 
-    print("EMAIL TRYING TO SEND")
-    print("TO:", user.email)
-    print("FROM:", settings.DEFAULT_FROM_EMAIL)
-    print("EMAIL USER:", settings.EMAIL_HOST_USER)
+    def send_email_task():
+        try:
+            print("EMAIL BACKGROUND STARTED")
+            print("TO:", recipient_email)
+            print("FROM:", settings.DEFAULT_FROM_EMAIL)
 
-    try:
-        result = send_mail(
-            subject,
-            message,
-            settings.DEFAULT_FROM_EMAIL,
-            [user.email],
-            fail_silently=False,
-        )
+            result = send_mail(
+                subject,
+                message,
+                settings.DEFAULT_FROM_EMAIL,
+                [recipient_email],
+                fail_silently=False,
+            )
 
-        print("EMAIL SEND RESULT:", result)
+            print("EMAIL SEND RESULT:", result)
 
-        if result == 1:
-            print("EMAIL SENT SUCCESSFULLY")
-            return True
+        except Exception as e:
+            print("EMAIL FAILED BUT USER CREATION CONTINUED:", str(e))
 
-        print("EMAIL NOT SENT. RESULT WAS:", result)
-        return False
+    thread = threading.Thread(target=send_email_task)
+    thread.daemon = True
+    thread.start()
 
-    except Exception as e:
-        print("EMAIL FAILED ERROR:", str(e))
-        return False
+    return True

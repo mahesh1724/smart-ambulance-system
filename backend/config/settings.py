@@ -229,6 +229,7 @@ DEFAULT_FROM_EMAIL = config(
     "DEFAULT_FROM_EMAIL",
     default=EMAIL_HOST_USER,
 )
+EMAIL_TIMEOUT = config("EMAIL_TIMEOUT", default=5, cast=int)
 
 
 # FRONTEND
