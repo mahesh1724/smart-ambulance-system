@@ -1,20 +1,18 @@
 from django.conf import settings
 from django.core.mail import send_mail
-import threading
-import logging
-
-logger = logging.getLogger(__name__)
 
 
 def send_staff_credentials_email(user, raw_password):
-    """
-    Sends login credentials only to the created staff user's own email.
-    Works for single create and bulk create.
+    if not user:
+        print("EMAIL SKIPPED: user missing")
+        return False
 
-    Email is sent in background thread, so user creation response is faster.
-    """
+    if not user.email:
+        print("EMAIL SKIPPED: user email missing")
+        return False
 
-    if not user or not user.email or not raw_password:
+    if not raw_password:
+        print("EMAIL SKIPPED: raw password missing")
         return False
 
     subject = "Smart Ambulance System Login Credentials"
@@ -24,6 +22,7 @@ def send_staff_credentials_email(user, raw_password):
         or getattr(user, "employee_code", "")
         or "Staff"
     )
+
     employee_code = getattr(user, "employee_code", "") or "-"
     role = getattr(user, "role", "") or "staff"
 
@@ -43,28 +42,35 @@ Login URL:
 
 You can login using your Employee ID and password.
 
-After login please don't change your password.
-
 Please keep these credentials safe.
 
 Regards,
 Smart Ambulance System
 """
 
-    def send_email_task():
-        try:
-            send_mail(
-                subject,
-                message,
-                settings.DEFAULT_FROM_EMAIL,
-                [user.email],
-                fail_silently=False,
-            )
-        except Exception as e:
-            logger.error(f"Failed to send credentials email to {user.email}: {e}")
+    print("EMAIL TRYING TO SEND")
+    print("TO:", user.email)
+    print("FROM:", settings.DEFAULT_FROM_EMAIL)
+    print("EMAIL USER:", settings.EMAIL_HOST_USER)
 
-    thread = threading.Thread(target=send_email_task)
-    thread.daemon = True
-    thread.start()
+    try:
+        result = send_mail(
+            subject,
+            message,
+            settings.DEFAULT_FROM_EMAIL,
+            [user.email],
+            fail_silently=False,
+        )
 
-    return True
+        print("EMAIL SEND RESULT:", result)
+
+        if result == 1:
+            print("EMAIL SENT SUCCESSFULLY")
+            return True
+
+        print("EMAIL NOT SENT. RESULT WAS:", result)
+        return False
+
+    except Exception as e:
+        print("EMAIL FAILED ERROR:", str(e))
+        return False
