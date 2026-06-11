@@ -31,13 +31,12 @@ function Navbar({ onMenuClick }) {
   };
 
   return (
-    <div className="navbar">
-      <div className="navbar-left">
+    <div className="navbar rr-navbar">
+      <div className="rr-navbar-left">
         <button
           type="button"
-          className="mobile-menu-btn"
+          className="rr-menu-button"
           onClick={onMenuClick}
-          aria-label="Open menu"
         >
           ☰
         </button>
@@ -48,7 +47,7 @@ function Navbar({ onMenuClick }) {
         </div>
       </div>
 
-      <div className="navbar-right">
+      <div className="navbar-right rr-navbar-right">
         {!publicProfile && <Notifications />}
 
         <span>

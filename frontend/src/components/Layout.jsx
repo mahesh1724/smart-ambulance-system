@@ -3,50 +3,58 @@ import Navbar from "./Navbar";
 import Sidebar from "./Sidebar";
 
 function Layout({ children }) {
-  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
 
-  const closeSidebar = () => {
-    setSidebarOpen(false);
+  const closeDrawer = () => {
+    setDrawerOpen(false);
   };
 
   return (
-    <div className="layout-shell">
-      <Navbar onMenuClick={() => setSidebarOpen(true)} />
+    <div className="rr-layout">
+      <Navbar onMenuClick={() => setDrawerOpen(true)} />
 
-      <div className="app-body">
+      <div className="rr-body">
+        <aside className="rr-desktop-sidebar">
+          <Sidebar onNavigate={closeDrawer} />
+        </aside>
+
         <div
           className={
-            sidebarOpen
-              ? "mobile-sidebar-overlay active"
-              : "mobile-sidebar-overlay"
+            drawerOpen
+              ? "rr-mobile-drawer-backdrop rr-open"
+              : "rr-mobile-drawer-backdrop"
           }
-          onClick={closeSidebar}
+          onClick={closeDrawer}
         />
 
         <aside
           className={
-            sidebarOpen
-              ? "sidebar mobile-sidebar-open"
-              : "sidebar"
+            drawerOpen
+              ? "rr-mobile-drawer rr-open"
+              : "rr-mobile-drawer"
           }
         >
-          <div className="mobile-sidebar-header">
-            <h3>Menu</h3>
+          <div className="rr-drawer-header">
+            <div>
+              <h3>RescueRoute</h3>
+              <p>Menu</p>
+            </div>
 
             <button
               type="button"
-              className="mobile-sidebar-close"
-              onClick={closeSidebar}
-              aria-label="Close menu"
+              className="rr-drawer-close"
+              onClick={closeDrawer}
             >
               ×
             </button>
           </div>
 
-          <Sidebar onNavigate={closeSidebar} />
+          <Sidebar onNavigate={closeDrawer} />
         </aside>
 
-        <main className="main-content">{children}</main>
+        <main className="main-content rr-main-content">
+          {children}
+        </main>
       </div>
     </div>
   );
