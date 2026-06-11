@@ -7700,3 +7700,183 @@ html, body, #root {
     padding: 14px !important;
   }
 }
+
+/* =========================================================
+   FINAL NAVBAR DRAWER FIX - NO LAYOUT CHANGE NEEDED
+========================================================= */
+
+.rr-mobile-navbar-left {
+  display: flex !important;
+  align-items: center !important;
+  gap: 12px !important;
+  min-width: 0 !important;
+}
+
+.rr-mobile-menu-button {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 46px !important;
+  height: 46px !important;
+  min-width: 46px !important;
+  min-height: 46px !important;
+  padding: 0 !important;
+  border-radius: 14px !important;
+  background: rgba(255, 255, 255, 0.14) !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.22) !important;
+  font-size: 25px !important;
+  font-weight: 900 !important;
+  box-shadow: none !important;
+}
+
+.rr-mobile-drawer-header {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 12px !important;
+  padding-bottom: 14px !important;
+  margin-bottom: 14px !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14) !important;
+}
+
+.rr-mobile-drawer-header h3 {
+  margin: 0 !important;
+  color: #ffffff !important;
+  font-size: 19px !important;
+  font-weight: 950 !important;
+}
+
+.rr-mobile-drawer-header p {
+  margin: 3px 0 0 !important;
+  color: #94a3b8 !important;
+  font-size: 13px !important;
+}
+
+.rr-mobile-drawer-close {
+  width: 42px !important;
+  height: 42px !important;
+  min-width: 42px !important;
+  min-height: 42px !important;
+  padding: 0 !important;
+  border-radius: 999px !important;
+  background: rgba(239, 68, 68, 0.18) !important;
+  color: #fecaca !important;
+  font-size: 30px !important;
+  line-height: 1 !important;
+  box-shadow: none !important;
+}
+
+/* Force sidebar content inside mobile drawer to become vertical */
+.rr-mobile-sidebar-content,
+.rr-mobile-sidebar-content .sidebar-main-menu,
+.rr-mobile-sidebar-content .sidebar-bottom-menu {
+  display: flex !important;
+  flex-direction: column !important;
+  width: 100% !important;
+  gap: 8px !important;
+}
+
+.rr-mobile-sidebar-content .sidebar-bottom-menu {
+  margin-top: 16px !important;
+  padding-top: 14px !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.14) !important;
+}
+
+.rr-mobile-sidebar-content a,
+.rr-mobile-sidebar-content .sidebar-dropdown-btn {
+  width: 100% !important;
+  min-height: 44px !important;
+  height: auto !important;
+  padding: 12px 14px !important;
+  border-radius: 14px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  background: rgba(255, 255, 255, 0.07) !important;
+  color: #dbeafe !important;
+  text-decoration: none !important;
+  white-space: normal !important;
+  font-size: 14px !important;
+  font-weight: 850 !important;
+  transform: none !important;
+}
+
+.rr-mobile-sidebar-content a.active {
+  background: linear-gradient(135deg, #2563eb, #1d4ed8) !important;
+  color: #ffffff !important;
+}
+
+.rr-mobile-sidebar-content .sidebar-dropdown {
+  width: 100% !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 6px !important;
+  position: static !important;
+}
+
+.rr-mobile-sidebar-content .sidebar-submenu {
+  position: static !important;
+  display: flex !important;
+  flex-direction: column !important;
+  width: 100% !important;
+  gap: 6px !important;
+  margin: 4px 0 8px !important;
+  padding: 8px 0 8px 12px !important;
+  border-left: 2px solid rgba(96, 165, 250, 0.35) !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.rr-mobile-sidebar-content .sidebar-submenu a {
+  min-height: 40px !important;
+  padding: 10px 12px !important;
+  font-size: 13px !important;
+  background: rgba(255, 255, 255, 0.09) !important;
+}
+
+/* Mobile navbar layout */
+@media (max-width: 900px) {
+  .navbar {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 10px !important;
+    padding: 10px 12px !important;
+  }
+
+  .rr-mobile-navbar-left h2 {
+    font-size: 18px !important;
+    margin: 0 !important;
+    line-height: 1.2 !important;
+  }
+
+  .rr-mobile-navbar-left p {
+    font-size: 12px !important;
+    margin: 3px 0 0 !important;
+  }
+
+  .navbar-right {
+    width: 100% !important;
+    display: grid !important;
+    grid-template-columns: 46px 1fr auto !important;
+    gap: 10px !important;
+    align-items: center !important;
+  }
+
+  .navbar-right span {
+    min-width: 0 !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+    font-size: 12px !important;
+  }
+
+  .navbar-right > button {
+    width: auto !important;
+    min-width: 92px !important;
+    min-height: 42px !important;
+    padding: 9px 13px !important;
+    font-size: 13px !important;
+  }
+}
