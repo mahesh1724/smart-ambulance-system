@@ -1,7 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import Notifications from "./Notifications";
 
-function Navbar() {
+function Navbar({ onMenuClick }) {
   const navigate = useNavigate();
 
   const user = JSON.parse(localStorage.getItem("user"));
@@ -32,9 +32,20 @@ function Navbar() {
 
   return (
     <div className="navbar">
-      <div>
-        <h2>Smart Ambulance System</h2>
-        <p>Priority and Traffic Clearance Platform</p>
+      <div className="navbar-left">
+        <button
+          type="button"
+          className="mobile-menu-btn"
+          onClick={onMenuClick}
+          aria-label="Open menu"
+        >
+          ☰
+        </button>
+
+        <div>
+          <h2>RescueRoute</h2>
+          <p>Traffic Clearance Support</p>
+        </div>
       </div>
 
       <div className="navbar-right">

@@ -1,7 +1,10 @@
-import { useState } from "react";
 import { NavLink } from "react-router-dom";
+import { useState } from "react";
 
-function Sidebar() {
+function Sidebar({ onNavigate }) {
+  const [departmentsOpen, setDepartmentsOpen] = useState(false);
+  const [patientsOpen, setPatientsOpen] = useState(false);
+
   const user = JSON.parse(localStorage.getItem("user"));
   const publicProfile = JSON.parse(localStorage.getItem("public_profile"));
 
@@ -9,260 +12,274 @@ function Sidebar() {
     ? "public"
     : user?.is_superuser
     ? "admin"
-    : user?.role;
+    : user?.role || "";
 
-  const [patientsOpen, setPatientsOpen] = useState(false);
-  const [departmentsOpen, setDepartmentsOpen] = useState(false);
-
-  const canSeePublicPages = role === "public";
-
-  const canSeeDashboard =
-    role === "admin" ||
-    role === "dispatcher" ||
-    role === "driver" ||
-    role === "head_hospitals" ||
-    role === "head_police" ||
-    role === "head_ambulances";
-
-  const canSeePoliceDashboard = role === "police";
-
-  const canSeeMyProfile =
-    role === "driver" ||
-    role === "hospital" ||
-    role === "police" ||
-    role === "dispatcher" ||
-    role === "head_hospitals" ||
-    role === "head_police" ||
-    role === "head_ambulances";
-
-  const canSeeUsers = role === "admin";
-
-  const canSeeDrivers = role === "admin" || role === "head_ambulances";
-
-  const canSeeDriverVerifications =
-    role === "admin" || role === "head_ambulances";
-
-  const canSeeAdminMessages = role === "admin";
-
-  const canSeeAmbulances =
-    role === "admin" ||
-    role === "dispatcher" ||
-    role === "head_ambulances";
-
-  const canSeeHospitals =
-    role === "admin" ||
-    role === "dispatcher" ||
-    role === "head_hospitals";
-
-  const canSeeHospitalDetails = role === "head_hospitals";
-
-  const canSeeTrafficSignals =
-    role === "admin" ||
-    role === "dispatcher" ||
-    role === "head_police";
-
-  const canSeePoliceStaff = role === "head_police";
-
-  const canSeeTrips = [
-    "admin",
-    "dispatcher",
-    "driver",
-    "hospital",
-    "head_hospitals",
-    "head_ambulances",
-    "head_police",
-  ].includes(role);
-
-  const canSeeDriverBookings = role === "driver";
-
-  const canSeeAlerts = [
-    "admin",
-    "dispatcher",
-    "driver",
-    "police",
-    "head_police",
-  ].includes(role);
-
-  const canSeeTelemetry = role === "admin" || role === "dispatcher";
-
-  const canSeeReports =
-    role === "admin" ||
-    role === "dispatcher" ||
-    role === "head_hospitals" ||
-    role === "head_police";
-
-  const canSeeLogs = role === "admin";
-
-  const canSeeHospitalCases =
-    role === "admin" ||
-    role === "dispatcher" ||
-    role === "hospital" ||
-    role === "head_hospitals";
-
-  const canSeePatients = role === "admin" || role === "hospital";
-
-  const canSeeMap =
-    role === "admin" ||
-    role === "dispatcher" ||
-    role === "driver" ||
-    role === "hospital" ||
-    role === "police" ||
-    role === "head_hospitals" ||
-    role === "head_police" ||
-    role === "head_ambulances";
-
-  const canSeeDepartments = role === "admin";
+  const close = () => {
+    if (onNavigate) onNavigate();
+  };
 
   return (
-    <div className="sidebar">
+    <>
       <div className="sidebar-main-menu">
-        <h3>Menu</h3>
+        <NavLink to="/dashboard" onClick={close}>
+          Dashboard
+        </NavLink>
 
-        {canSeePublicPages && (
+        {role === "admin" && (
           <>
-            <NavLink to="/public/profile">My Patient Profile</NavLink>
-
-            <NavLink to="/public/hospitals">
-              Hospitals Availability
+            <NavLink to="/users" onClick={close}>
+              Users
             </NavLink>
 
-            <NavLink to="/public/map">Nearby Map</NavLink>
+            <NavLink to="/ambulances" onClick={close}>
+              Ambulances
+            </NavLink>
 
-            <NavLink to="/public/ambulance-booking">
-              Book Ambulance
+            <NavLink to="/hospitals" onClick={close}>
+              Hospitals
+            </NavLink>
+
+            <NavLink to="/signals" onClick={close}>
+              Traffic Signals
+            </NavLink>
+
+            <NavLink to="/trips" onClick={close}>
+              Trips
+            </NavLink>
+
+            <NavLink to="/alerts" onClick={close}>
+              Alerts
+            </NavLink>
+
+            <div className="sidebar-dropdown">
+              <button
+                type="button"
+                className="sidebar-dropdown-btn"
+                onClick={() => setDepartmentsOpen((prev) => !prev)}
+              >
+                <span>Departments</span>
+                <b>{departmentsOpen ? "▴" : "▾"}</b>
+              </button>
+
+              {departmentsOpen && (
+                <div className="sidebar-submenu">
+                  <NavLink to="/departments" onClick={close}>
+                    Overview
+                  </NavLink>
+
+                  <NavLink to="/departments/head-hospitals" onClick={close}>
+                    Head of Hospitals
+                  </NavLink>
+
+                  <NavLink to="/departments/head-ambulances" onClick={close}>
+                    Head of Ambulances
+                  </NavLink>
+
+                  <NavLink to="/departments/head-police" onClick={close}>
+                    Head of Police
+                  </NavLink>
+
+                  <NavLink to="/departments/head-staff" onClick={close}>
+                    Head of Staff
+                  </NavLink>
+                </div>
+              )}
+            </div>
+
+            <div className="sidebar-dropdown">
+              <button
+                type="button"
+                className="sidebar-dropdown-btn"
+                onClick={() => setPatientsOpen((prev) => !prev)}
+              >
+                <span>Patients</span>
+                <b>{patientsOpen ? "▴" : "▾"}</b>
+              </button>
+
+              {patientsOpen && (
+                <div className="sidebar-submenu">
+                  <NavLink to="/public-profiles" onClick={close}>
+                    Patient Profiles
+                  </NavLink>
+
+                  <NavLink to="/hospital-patients" onClick={close}>
+                    Patient History
+                  </NavLink>
+
+                  <NavLink to="/bookings" onClick={close}>
+                    Bookings
+                  </NavLink>
+                </div>
+              )}
+            </div>
+
+            <NavLink to="/reports" onClick={close}>
+              Reports
+            </NavLink>
+
+            <NavLink to="/logs" onClick={close}>
+              Logs
+            </NavLink>
+
+            <NavLink to="/admin-messages" onClick={close}>
+              Admin Messages
             </NavLink>
           </>
         )}
 
-        {canSeeDashboard && <NavLink to="/dashboard">Dashboard</NavLink>}
+        {role === "driver" && (
+          <>
+            <NavLink to="/driver-bookings" onClick={close}>
+              Driver Bookings
+            </NavLink>
 
-        {canSeePoliceDashboard && (
-          <NavLink to="/police-dashboard">Police Dashboard</NavLink>
+            <NavLink to="/trips" onClick={close}>
+              Emergency Trips
+            </NavLink>
+
+            <NavLink to="/map" onClick={close}>
+              Live Map
+            </NavLink>
+          </>
         )}
 
-        {canSeeMyProfile && <NavLink to="/my-profile">My Profile</NavLink>}
+        {role === "police" && (
+          <>
+            <NavLink to="/alerts" onClick={close}>
+              Signal Alerts
+            </NavLink>
 
-        {canSeeDriverBookings && (
-          <NavLink to="/driver-bookings">Driver Bookings</NavLink>
+            <NavLink to="/signals" onClick={close}>
+              Assigned Signal
+            </NavLink>
+
+            <NavLink to="/map" onClick={close}>
+              Live Map
+            </NavLink>
+          </>
         )}
 
-        {canSeeMap && <NavLink to="/map">Live Map</NavLink>}
+        {role === "hospital" && (
+          <>
+            <NavLink to="/hospital-patients" onClick={close}>
+              Patient Profiles
+            </NavLink>
 
-        {canSeeUsers && <NavLink to="/users">Users</NavLink>}
+            <NavLink to="/hospitals" onClick={close}>
+              Hospital Details
+            </NavLink>
 
-        {canSeeDrivers && <NavLink to="/drivers">Drivers</NavLink>}
-
-        {canSeeDriverVerifications && (
-          <NavLink to="/driver-verifications">
-            Driver Verifications
-          </NavLink>
+            <NavLink to="/alerts" onClick={close}>
+              Incoming Alerts
+            </NavLink>
+          </>
         )}
 
-        {canSeeDepartments && (
-          <div className="sidebar-dropdown">
-            <button
-              type="button"
-              className="sidebar-dropdown-btn"
-              onClick={() => setDepartmentsOpen((previous) => !previous)}
-            >
-              <span>Departments</span>
-              <span>{departmentsOpen ? "▾" : "▸"}</span>
-            </button>
+        {role === "dispatcher" && (
+          <>
+            <NavLink to="/trips" onClick={close}>
+              Trips
+            </NavLink>
 
-            {departmentsOpen && (
-              <div className="sidebar-submenu">
-                <NavLink to="/departments/head-hospitals">
-                  Head of Hospitals
-                </NavLink>
+            <NavLink to="/ambulances" onClick={close}>
+              Ambulances
+            </NavLink>
 
-                <NavLink to="/departments/head-ambulances">
-                  Head of Ambulances
-                </NavLink>
-
-                <NavLink to="/departments/head-police">
-                  Head of Police
-                </NavLink>
-              </div>
-            )}
-          </div>
+            <NavLink to="/map" onClick={close}>
+              Live Map
+            </NavLink>
+          </>
         )}
 
-        {canSeeAmbulances && (
-          <NavLink to="/ambulances">
-            {role === "head_ambulances" ? "Creation" : "Ambulances"}
-          </NavLink>
+        {role === "head_hospitals" && (
+          <>
+            <NavLink to="/head-hospitals" onClick={close}>
+              Hospitals
+            </NavLink>
+
+            <NavLink to="/hospital-patients" onClick={close}>
+              Patient History
+            </NavLink>
+          </>
         )}
 
-        {canSeeHospitals && (
-          <NavLink to="/hospitals">
-            {role === "head_hospitals" ? "Creation" : "Hospitals"}
-          </NavLink>
+        {role === "head_police" && (
+          <>
+            <NavLink to="/signals" onClick={close}>
+              Traffic Signals
+            </NavLink>
+
+            <NavLink to="/trips" onClick={close}>
+              Route Signals
+            </NavLink>
+
+            <NavLink to="/alerts" onClick={close}>
+              Alerts
+            </NavLink>
+
+            <NavLink to="/map" onClick={close}>
+              Live Map
+            </NavLink>
+          </>
         )}
 
-        {canSeeHospitalDetails && (
-          <NavLink to="/hospital-details">Hospitals</NavLink>
+        {role === "head_ambulances" && (
+          <>
+            <NavLink to="/ambulances" onClick={close}>
+              Ambulances
+            </NavLink>
+
+            <NavLink to="/trips" onClick={close}>
+              Trips
+            </NavLink>
+          </>
         )}
 
-        {canSeeTrafficSignals && (
-          <NavLink to="/signals">
-            {role === "head_police" ? "Creation" : "Traffic Signals"}
-          </NavLink>
+        {role === "head_staff" && (
+          <>
+            <NavLink to="/users" onClick={close}>
+              Staff
+            </NavLink>
+
+            <NavLink to="/reports" onClick={close}>
+              Reports
+            </NavLink>
+          </>
         )}
 
-        {canSeePoliceStaff && (
-          <NavLink to="/police-staff">Police Staff</NavLink>
+        {role === "public" && (
+          <>
+            <NavLink to="/public-profile" onClick={close}>
+              My Profile
+            </NavLink>
+
+            <NavLink to="/public-hospitals" onClick={close}>
+              Hospitals
+            </NavLink>
+
+            <NavLink to="/public-booking" onClick={close}>
+              Book Ambulance
+            </NavLink>
+
+            <NavLink to="/contact-admin" onClick={close}>
+              Contact Admin
+            </NavLink>
+          </>
         )}
-
-        {canSeeTrips && <NavLink to="/trips">Emergency Trips</NavLink>}
-
-        {canSeeHospitalCases && (
-          <NavLink to="/hospital-cases">Hospital Cases</NavLink>
-        )}
-
-        {canSeePatients && (
-          <div className="sidebar-dropdown">
-            <button
-              type="button"
-              className="sidebar-dropdown-btn"
-              onClick={() => setPatientsOpen((previous) => !previous)}
-            >
-              <span>Patients</span>
-              <span>{patientsOpen ? "▾" : "▸"}</span>
-            </button>
-
-            {patientsOpen && (
-              <div className="sidebar-submenu">
-                <NavLink to="/patients/profiles">Patient Profiles</NavLink>
-
-                <NavLink to="/patients/history">Patients History</NavLink>
-              </div>
-            )}
-          </div>
-        )}
-
-        {canSeeTelemetry && <NavLink to="/telemetry">Telemetry</NavLink>}
-
-        {canSeeAlerts && <NavLink to="/alerts">Signal Alerts</NavLink>}
-
-        {canSeeReports && <NavLink to="/reports">Reports</NavLink>}
-
-        {canSeeLogs && <NavLink to="/logs">System Logs</NavLink>}
       </div>
 
       <div className="sidebar-bottom-menu">
-        {role !== "admin" && (
-          <NavLink to="/contact-admin" className="sidebar-contact-link">
-            Contact Admin
+        {!publicProfile && (
+          <NavLink to="/profile" onClick={close}>
+            Profile
           </NavLink>
         )}
 
-        {canSeeAdminMessages && (
-          <NavLink to="/admin-messages" className="sidebar-message-link">
-            Messages
-          </NavLink>
-        )}
+        <NavLink to="/contact-admin" onClick={close}>
+          Help / Contact
+        </NavLink>
       </div>
-    </div>
+    </>
   );
 }
 
