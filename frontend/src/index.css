@@ -6787,3 +6787,134 @@ html, body, #root {
   width: fit-content;
   white-space: nowrap !important;
 }
+
+/* =========================================================
+   Mobile friendly sub buttons for Departments / Patients
+   ========================================================= */
+
+.sub-tabs,
+.mobile-sub-tabs,
+.patient-sub-tabs,
+.department-sub-tabs {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  width: 100%;
+  margin: 14px 0 20px;
+}
+
+.sub-tabs a,
+.mobile-sub-tabs a,
+.patient-sub-tabs a,
+.department-sub-tabs a,
+.sub-tabs button,
+.mobile-sub-tabs button,
+.patient-sub-tabs button,
+.department-sub-tabs button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  padding: 10px 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(37, 99, 235, 0.18);
+  background: #ffffff;
+  color: #1f2937;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.08);
+}
+
+.sub-tabs a:hover,
+.mobile-sub-tabs a:hover,
+.patient-sub-tabs a:hover,
+.department-sub-tabs a:hover,
+.sub-tabs button:hover,
+.mobile-sub-tabs button:hover,
+.patient-sub-tabs button:hover,
+.department-sub-tabs button:hover {
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+
+.department-click-card {
+  text-decoration: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.department-click-card:hover {
+  transform: translateY(-2px);
+}
+
+/* Mobile horizontal scroll */
+@media (max-width: 768px) {
+  .sub-tabs,
+  .mobile-sub-tabs,
+  .patient-sub-tabs,
+  .department-sub-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    gap: 8px;
+    padding: 8px 2px 12px;
+    margin: 10px 0 16px;
+    -webkit-overflow-scrolling: touch;
+    scroll-snap-type: x mandatory;
+  }
+
+  .sub-tabs::-webkit-scrollbar,
+  .mobile-sub-tabs::-webkit-scrollbar,
+  .patient-sub-tabs::-webkit-scrollbar,
+  .department-sub-tabs::-webkit-scrollbar {
+    height: 4px;
+  }
+
+  .sub-tabs::-webkit-scrollbar-thumb,
+  .mobile-sub-tabs::-webkit-scrollbar-thumb,
+  .patient-sub-tabs::-webkit-scrollbar-thumb,
+  .department-sub-tabs::-webkit-scrollbar-thumb {
+    background: rgba(37, 99, 235, 0.4);
+    border-radius: 999px;
+  }
+
+  .sub-tabs a,
+  .mobile-sub-tabs a,
+  .patient-sub-tabs a,
+  .department-sub-tabs a,
+  .sub-tabs button,
+  .mobile-sub-tabs button,
+  .patient-sub-tabs button,
+  .department-sub-tabs button {
+    flex: 0 0 auto;
+    scroll-snap-align: start;
+    min-height: 44px;
+    padding: 10px 15px;
+    font-size: 13px;
+  }
+
+  .page-header,
+  .dashboard-card,
+  .table-card {
+    overflow: visible;
+  }
+}
+
+@media (max-width: 480px) {
+  .sub-tabs a,
+  .mobile-sub-tabs a,
+  .patient-sub-tabs a,
+  .department-sub-tabs a,
+  .sub-tabs button,
+  .mobile-sub-tabs button,
+  .patient-sub-tabs button,
+  .department-sub-tabs button {
+    min-height: 42px;
+    padding: 9px 13px;
+    font-size: 12.5px;
+  }
+}
