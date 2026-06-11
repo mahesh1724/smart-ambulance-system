@@ -51,7 +51,7 @@ function Departments() {
           </div>
         </div>
 
-        <div className="sub-tabs mobile-sub-tabs">
+        <div className="sub-tabs patient-sub-tabs">
           <Link to="/departments/head-hospitals">
             Head of Hospitals
           </Link>

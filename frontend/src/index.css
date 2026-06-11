@@ -6918,3 +6918,124 @@ html, body, #root {
     font-size: 12.5px;
   }
 }
+/* =========================================================
+   FORCE MOBILE SUB BUTTON FIX
+   Departments / Patients / Page action buttons
+   ========================================================= */
+
+.page .sub-tabs,
+.page .mobile-sub-tabs,
+.page .patient-sub-tabs,
+.page .department-sub-tabs,
+.page .tabs-row,
+.page .page-tabs,
+.page .filter-tabs,
+.page .action-tabs,
+.page .top-actions,
+.page .header-actions {
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  flex-wrap: wrap !important;
+  overflow: visible !important;
+  margin: 12px 0 18px !important;
+}
+
+.page .sub-tabs a,
+.page .mobile-sub-tabs a,
+.page .patient-sub-tabs a,
+.page .department-sub-tabs a,
+.page .tabs-row a,
+.page .page-tabs a,
+.page .filter-tabs a,
+.page .action-tabs a,
+.page .top-actions a,
+.page .header-actions a,
+.page .sub-tabs button,
+.page .mobile-sub-tabs button,
+.page .patient-sub-tabs button,
+.page .department-sub-tabs button,
+.page .tabs-row button,
+.page .page-tabs button,
+.page .filter-tabs button,
+.page .action-tabs button,
+.page .top-actions button,
+.page .header-actions button {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex: 0 0 auto !important;
+  min-height: 44px !important;
+  padding: 10px 15px !important;
+  border-radius: 999px !important;
+  border: 1px solid rgba(37, 99, 235, 0.22) !important;
+  background: #ffffff !important;
+  color: #111827 !important;
+  font-size: 13px !important;
+  font-weight: 800 !important;
+  text-decoration: none !important;
+  white-space: nowrap !important;
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08) !important;
+}
+
+@media (max-width: 768px) {
+  .page .sub-tabs,
+  .page .mobile-sub-tabs,
+  .page .patient-sub-tabs,
+  .page .department-sub-tabs,
+  .page .tabs-row,
+  .page .page-tabs,
+  .page .filter-tabs,
+  .page .action-tabs,
+  .page .top-actions,
+  .page .header-actions {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    width: 100% !important;
+    max-width: 100vw !important;
+    padding: 8px 4px 12px !important;
+    margin: 10px 0 16px !important;
+    gap: 8px !important;
+    -webkit-overflow-scrolling: touch !important;
+    scroll-snap-type: x mandatory !important;
+  }
+
+  .page .sub-tabs a,
+  .page .mobile-sub-tabs a,
+  .page .patient-sub-tabs a,
+  .page .department-sub-tabs a,
+  .page .tabs-row a,
+  .page .page-tabs a,
+  .page .filter-tabs a,
+  .page .action-tabs a,
+  .page .top-actions a,
+  .page .header-actions a,
+  .page .sub-tabs button,
+  .page .mobile-sub-tabs button,
+  .page .patient-sub-tabs button,
+  .page .department-sub-tabs button,
+  .page .tabs-row button,
+  .page .page-tabs button,
+  .page .filter-tabs button,
+  .page .action-tabs button,
+  .page .top-actions button,
+  .page .header-actions button {
+    flex: 0 0 auto !important;
+    min-width: max-content !important;
+    scroll-snap-align: start !important;
+  }
+
+  .page,
+  .page-header,
+  .table-card,
+  .dashboard-card,
+  .content-card,
+  .panel {
+    overflow: visible !important;
+  }
+}
