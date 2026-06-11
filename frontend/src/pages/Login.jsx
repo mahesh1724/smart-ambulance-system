@@ -312,8 +312,8 @@ function Login() {
   return (
     <div className="login-page">
       <div className="login-card">
-        <h1>Smart Ambulance System</h1>
-        <p>Priority and Traffic Clearance Platform</p>
+        <h2>RescueRoute</h2>
+<p>Traffic Clearance Support</p>
 
         {!showForgotPassword ? (
           <>
