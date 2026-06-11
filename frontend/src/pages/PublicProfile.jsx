@@ -780,22 +780,82 @@ function PublicProfile() {
     <Layout>
       <div className="page public-profile-view-page">
         <div className="patient-profile-hero">
-          <div>
-            <span className="patient-profile-kicker">Public Patient Account</span>
-            <h1>My Patient Profile</h1>
-            <p>
-              Share your Patient ID with the ambulance driver during emergency
-              pickup.
-            </p>
-          </div>
+  <div>
+    <span className="patient-profile-kicker">Public Patient Account</span>
+    <h1>My Patient Profile</h1>
+    <p>
+      Share your Patient ID with the ambulance driver during emergency
+      pickup.
+    </p>
+  </div>
 
-          <div className="patient-profile-id-card">
-            <span>Patient ID</span>
-            <b>{profile.patient_code}</b>
-          </div>
-        </div>
+  <div className="patient-profile-id-card">
+    <span>Patient ID</span>
+    <b>{profile.patient_code}</b>
+  </div>
+</div>
 
-        {showCreatedMessage && profile?.patient_code && (
+<div className="sub-tabs patient-sub-tabs">
+  <button
+    type="button"
+    onClick={() => {
+      fillEditForm(profile);
+      setShowCompleteForm((previous) => !previous);
+      setShowPasswordForm(false);
+    }}
+  >
+    {showCompleteForm ? "Hide Profile Form" : "Complete / Edit Profile"}
+  </button>
+
+  <button
+    type="button"
+    onClick={() => {
+      setShowPasswordForm((previous) => !previous);
+      setShowCompleteForm(false);
+      setPasswordData({
+        old_password: "",
+        new_password: "",
+        confirm_password: "",
+      });
+    }}
+  >
+    {showPasswordForm ? "Hide Password Form" : "Change Password"}
+  </button>
+
+  {!profile.phone_verified && (
+    <button
+      type="button"
+      onClick={sendOtp}
+      disabled={otpLoading}
+    >
+      {otpLoading ? "Sending OTP..." : "Send OTP"}
+    </button>
+  )}
+
+  <button
+    type="button"
+    onClick={() => navigate("/public-hospitals")}
+  >
+    Hospitals
+  </button>
+
+  <button
+    type="button"
+    onClick={() => navigate("/public-booking")}
+  >
+    Book Ambulance
+  </button>
+
+  <button
+    type="button"
+    className="danger-btn"
+    onClick={logoutPublicProfile}
+  >
+    Logout
+  </button>
+</div>
+
+{showCreatedMessage && profile?.patient_code && (
           <div className="success-box patient-id-created-box">
             Patient profile created successfully. Your Patient ID is{" "}
             <b>{profile.patient_code}</b>.
