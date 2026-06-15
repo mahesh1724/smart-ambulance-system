@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { MemoryRouter, Routes, Route, Navigate } from "react-router-dom";
 
 import ContactAdmin from "./pages/ContactAdmin";
 import AdminMessages from "./pages/AdminMessages";
@@ -112,7 +112,7 @@ function App() {
   const driverManagementRoles = ["admin", "head_ambulances"];
 
   return (
-    <BrowserRouter>
+    <MemoryRouter>
       <Routes>
         <Route path="/" element={<Navigate to="/login" replace />} />
 
@@ -476,7 +476,7 @@ function App() {
         {/* FALLBACK - keep this always last */}
         <Route path="*" element={<Navigate to="/dashboard" replace />} />
       </Routes>
-    </BrowserRouter>
+    </MemoryRouter>
   );
 }
 
