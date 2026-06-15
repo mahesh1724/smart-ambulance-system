@@ -318,10 +318,10 @@ function Login() {
         {!showForgotPassword ? (
           <>
             <form onSubmit={handleLogin}>
-              <label>Employee ID / Patient ID / Login ID</label>
+              <label>Login ID</label>
               <input
                 type="text"
-                placeholder="Example: ADM-0001, DRV-0001, POL-0001, PAT-0001"
+                placeholder="Enter ID"
                 value={loginId}
                 onChange={(e) => {
                   setLoginId(e.target.value);
@@ -378,13 +378,7 @@ function Login() {
               </button>
             </div>
 
-            <div className="login-info-box">
-              <p>
-                Employees can login using Employee ID like DRV-0001, POL-0001,
-                HOP-0001. Public patients can login using Patient ID like
-                PAT-0001.
-              </p>
-            </div>
+            
           </>
         ) : (
           <div className="forgot-password-card">
