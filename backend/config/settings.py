@@ -193,16 +193,29 @@ CORS_ALLOW_ALL_ORIGINS = config(
     cast=bool,
 )
 
+# CORS_ALLOWED_ORIGINS = [
+#     origin.strip()
+#     for origin in config("CORS_ALLOWED_ORIGINS", default="").split(",")
+#     if origin.strip()
+# ]
+#
+# CSRF_TRUSTED_ORIGINS = [
+#     origin.strip()
+#     for origin in config("CSRF_TRUSTED_ORIGINS", default="").split(",")
+#     if origin.strip()
+# ]
+
+
 CORS_ALLOWED_ORIGINS = [
-    origin.strip()
-    for origin in config("CORS_ALLOWED_ORIGINS", default="").split(",")
-    if origin.strip()
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "https://smart-ambulance-clearance.vercel.app",
 ]
 
 CSRF_TRUSTED_ORIGINS = [
-    origin.strip()
-    for origin in config("CSRF_TRUSTED_ORIGINS", default="").split(",")
-    if origin.strip()
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "https://smart-ambulance-clearance.vercel.app",
 ]
 
 

@@ -36,7 +36,7 @@ function Layout({ children }) {
         >
           <div className="rr-drawer-header">
             <div>
-              <h3>RescueRoute</h3>
+              <h3>Praana Rakshak</h3>
               <p>Menu</p>
             </div>
 

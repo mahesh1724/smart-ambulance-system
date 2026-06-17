@@ -264,7 +264,7 @@ function Login() {
         <section className="rr-login-card">
           <div className="rr-login-mobile-brand">
             <div className="rr-login-logo-mark" aria-hidden="true"><span>♥</span><b>⌁</b></div>
-            <div><strong>RescueRoute</strong><small>Emergency coordination platform</small></div>
+            <div><strong>Praana Rakshak</strong><small>Emergency coordination platform</small></div>
           </div>
 
           {!showForgotPassword ? (
@@ -284,7 +284,7 @@ function Login() {
                       id="login-id"
                       type="text"
                       autoComplete="username"
-                      placeholder="ADM-0001, DRV-0001, PAT-0001"
+                      placeholder="ABC-0001"
                       value={loginId}
                       onChange={(e) => { setLoginId(e.target.value); resetMessages(); }}
                       required

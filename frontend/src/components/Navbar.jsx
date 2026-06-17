@@ -42,7 +42,7 @@ function Navbar({ onMenuClick }) {
         </button>
 
         <div>
-          <h2>RescueRoute</h2>
+          <h2>Praana Rakshak</h2>
           <p>Traffic Clearance Support</p>
         </div>
       </div>
