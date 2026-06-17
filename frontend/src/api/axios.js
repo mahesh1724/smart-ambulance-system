@@ -3,10 +3,14 @@ import axios from "axios";
 const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL ||
   "https://praana-rakshak-api.onrender.com/api/v1";
-  // "http://127.0.0.1:8000/api/v1";
+
+console.log("API BASE URL:", API_BASE_URL);
 
 const api = axios.create({
   baseURL: API_BASE_URL,
+  headers: {
+    "Content-Type": "application/json",
+  },
 });
 
 api.interceptors.request.use(
@@ -24,7 +28,6 @@ api.interceptors.request.use(
 
 api.interceptors.response.use(
   (response) => response,
-
   async (error) => {
     const originalRequest = error.config;
 
@@ -48,7 +51,11 @@ api.interceptors.response.use(
 
         localStorage.setItem("access_token", newAccessToken);
 
-        originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
+        originalRequest.headers =
+          originalRequest.headers || {};
+
+        originalRequest.headers.Authorization =
+          `Bearer ${newAccessToken}`;
 
         return api(originalRequest);
       } catch (refreshError) {
@@ -56,7 +63,9 @@ api.interceptors.response.use(
         localStorage.removeItem("refresh_token");
         localStorage.removeItem("user");
         localStorage.removeItem("public_profile");
-        localStorage.removeItem("public_profile_created_message");
+        localStorage.removeItem(
+          "public_profile_created_message"
+        );
 
         window.location.href = "/login";
 
