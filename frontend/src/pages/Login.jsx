@@ -234,7 +234,7 @@ function Login() {
               <b>⌁</b>
             </div>
             <div>
-              <h1>Rescue<span>Route</span></h1>
+              <h1>Praana<span>Rakshak</span></h1>
               <p>Smart Ambulance Priority & Traffic Clearance</p>
             </div>
           </div>
